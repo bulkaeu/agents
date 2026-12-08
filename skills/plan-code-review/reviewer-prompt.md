@@ -15,15 +15,15 @@ feeds the skill's fix loop and cycle log.
   the worktree holding the PR's head branch.
 - `{diff}` — one read-only git command, run in `{repo}`, that prints the whole change. Pass 1:
   `git diff <start> -- <each own path>`, which compares `<start>` with the working tree, so it shows
-  committed and uncommitted edits together. `<start>` is the parent of the session's first commit in
-  that repository, or `HEAD` when the session committed nothing there. Pass 2: `git diff
-  <merge-base>`, which also compares with the working tree, so re-review rounds see uncommitted
-  fixes. `<merge-base>` is `git merge-base <base-remote>/<base> HEAD`: `<base>` from `gh pr view <n>
-  --json baseRefName`, fetched from `<base-remote>`, the base repository's remote, first; never the
-  local branch.
+  committed and uncommitted edits together. `<start>` is the parent of the session's first commit on
+  the checkout's current branch; the empty tree (`git hash-object -t tree /dev/null`) when that commit
+  is a root commit; `HEAD` when the session committed nothing there. Pass 2:
+  `git diff <merge-base> -- <pr-paths>`, which also compares with the working tree, so re-review
+  rounds see uncommitted fixes, while a peer's dirty file outside the PR stays out. `<merge-base>` and
+  `<pr-paths>` are SKILL.md's step 5: `<base>` from `gh pr view <n> --json baseRefName`, fetched from
+  the base repository's remote first, never the local branch.
 - `{paths}` — the files under review, one per line, repository-relative. Pass 1: the session's own
-  paths, untracked new files included. Pass 2: the output of `git diff --name-only <merge-base>`,
-  plus the session's untracked own paths.
+  paths, untracked new files included. Pass 2: `<pr-paths>`, untracked own paths included.
 
 ---
 

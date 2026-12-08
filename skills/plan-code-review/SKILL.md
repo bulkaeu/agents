@@ -35,8 +35,7 @@ That file still owns the severity scale and the model tiers used here.
   PR, or reply to a review. `third-party-skills.md` governs the plugin; `STOPS.md` in
   [plan-shared](../plan-shared/STOPS.md) governs every other gated action, unchanged.
 - **Never switch a shared checkout's branch.** A PR is reviewed where its branch already lives (step 5).
-- **Commit by explicit path** (`git add -- <paths>`, then `git commit --only -- <paths>`), never
-  `git add -A`, `.` or `commit -a`.
+- **Commit by explicit path**: `git add -- <paths>`, then `git commit --only -- <paths>`; never a blanket add.
 - **A check you did not run is not a check that passed.** The report names each check and its result.
 
 ## Severity
@@ -69,7 +68,7 @@ Per repository in scope, check that `/code-review` exists (*Hosts without the tw
 
 The target is:
 
-- **the branch**, when the session's work there is committed;
+- **the branch**, when the session's work there is committed on a branch other than the default;
 - **the current diff** (no target), when it is uncommitted and every dirty path is the session's own;
 - **otherwise each own path**, as a path target, one run per path.
 
@@ -81,8 +80,6 @@ The target is:
 - **Re-review** (step 2) until no finding at Low or above remains — **three rounds at most**. Past
   three, stop and report the stuck findings with their locations.
 - **Then fix the Very Lows once**, with no re-review.
-
-Pass 1 fixes on a branch no open PR holds stay uncommitted; step 7 lists them by path.
 
 ## Step 4 — Resolve the open PRs
 
@@ -105,8 +102,10 @@ No open PR → skip to step 7.
    session's own uncommitted paths (step 1) there, by explicit path, under its subject rule: checked in
    pass 1 or earlier edits on that branch, so pass 2 reviews, and step 6 pushes, a checked state.
 3. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`;
-   `git fetch <base-remote> <base>`, `<base-remote>` being the remote whose URL is the repository
-   `gh` resolved in step 4; then `<merge-base>` = `git merge-base <base-remote>/<base> HEAD`.
+   `git fetch <base-remote> <base>`, `<base-remote>` being the remote whose URL names the
+   `<owner>/<repo>` `gh` resolved in step 4 (none → stop and ask); then `<merge-base>` =
+   `git merge-base <base-remote>/<base> HEAD`, and `<pr-paths>` = `git diff --name-only <merge-base> HEAD`
+   plus the session's own dirty paths there.
 4. **Note `git status --short`**, then **check that the command exists** and run, in that checkout:
 
    ```text
@@ -124,7 +123,7 @@ No open PR → skip to step 7.
 2. **Commit by explicit path** under the subject rule: `git add -- <paths>`, then
    `git commit --only -- <paths>`, `<paths>` being the own paths pass 2's fixes changed.
 3. **Read the head from the PR**: `gh pr view <n> --json headRefName,headRepositoryOwner,headRepository`
-   gives `<branch>`, and `<remote>` is the remote whose URL is that head repository. **No such remote
+   gives `<branch>`, and `<remote>` is the remote whose URL names that head `<owner>/<repo>`. **None
    → stop and ask; push nothing.** Not `@{u}`: bulkaeu-style worktree branches leave it unset.
 4. **Fetch and compare**, `<sha>` being the session's last commit on that branch:
 
@@ -134,7 +133,9 @@ No open PR → skip to step 7.
    ```
 
    Every commit listed must be one this session made. **Any other → stop and ask; push nothing.**
+   **None listed, or no session commit on that branch → push nothing.**
 5. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`; never force, merge or comment.
+   **A rejected push → stop and report**; never pull, rebase or retry.
 
 ## Step 7 — Report
 
@@ -175,7 +176,7 @@ review); its header says what fills each.
 - **Pass 1:** correctness review of the named diff at high depth — logic errors, unhandled edge cases,
   broken callers, security at trust boundaries, data loss.
 - **Pass 2:** the five aspects of step 5 — code, tests, error handling (silent failures), comments,
-  type design — over `git diff <merge-base>` (step 5), which shows uncommitted fixes too.
+  type design — over `git diff <merge-base> -- <pr-paths>` (step 5), uncommitted fixes included.
 
 Both return findings with file, line, severity on the scale above, and a quoted line as evidence.
 Everything after the review — fixing, checks, rounds, commit, push — is identical on every host.
@@ -183,9 +184,8 @@ Everything after the review — fixing, checks, rounds, commit, push — is iden
 ## Known gap
 
 `review-pr` analyses the working-tree diff by default, which after step 5's commit is empty or partial.
-So after each run, read the toolkit's summary: unless it names **every** file in `git diff --name-only
-<merge-base>`, review that PR again through the reviewer helper above (`{pass}` 2, `{diff}`
-`git diff <merge-base>`), and say so in the report.
+So after each run, read the toolkit's summary: unless it names **every** file in `<pr-paths>` (step 5),
+review that PR again through the reviewer helper above (`{pass}` 2), and say so in the report.
 
 ## Example
 
