@@ -87,12 +87,12 @@ Pass 1 fixes on a branch no open PR holds stay uncommitted; step 7 lists them by
 ## Step 4 — Resolve the open PRs
 
 - **Arguments given:** the PR numbers or URLs they name, and nothing else. Naming a PR asks for its
-  fixes too: its changed files (`git diff --name-only <merge-base>`, step 5) are own paths for pass 2.
+  fixes too: files its commits change (`git diff --name-only <merge-base> HEAD`, step 5) are own paths
+  for pass 2, bar any still dirty after step 5.2's commit — a peer's; their findings are reported.
 - **Otherwise:** every PR this session opened or pushed to, kept where
   `gh pr view <n> --json state` reports `OPEN`.
 - **Unclear** which PRs are the session's → list the candidates and ask.
-- A repository whose bare `gh` resolves elsewhere (a fork's upstream, say) gets `--repo <owner>/<repo>`
-  taken from its remote, on every `gh` call.
+- A repo whose bare `gh` resolves elsewhere gets `--repo <owner>/<repo>`, from its remote, on every call.
 
 No open PR → skip to step 7.
 
