@@ -75,13 +75,13 @@ they run when asked for and not on a guess.
 | `plan-finish` | Finishes a plan: audits the check suite, the plan's own Verification items, commit state, docs, and cleanup — then fixes what it found and reports what it did, stopping only for work that is destructive, gated, ambiguous, or not its own to delete. It reports a plan's open rows rather than running them, pointing at `/plan-build`; a Verification area reports each item's recorded result or runs it live, reporting a FAIL rather than fixing it. The verdict separates open, parked, and stop-list items; commits carry the plan's ticket id; and work no reviewer saw is named. Its checklist (`CHECKLIST.md`) holds the per-area commands, including a claims audit with `table-claims.sh`; the clean-up commands — measure with sizes, delete, ask once, keep — live in `CLEANUP.md`. |
 | `plan-add` | Adds new scope to the plan that already exists, instead of starting a second file for the same topic: resolves the plan — creating one when the invocation names a path that is not there, or when the user takes the new-plan offer on a list it stops at — grounds an addition that touches code in an `Explore` run first, and writes the new steps as atomic rows placed where they will actually run rather than appended at the end. A closed row is reopened only on one of three evidence tests (`MATCHING.md`), keeping its original result in the Notes beside the reason and the id of the row that caused it; if the plan looks mid-run, it prints the intended reopens and waits for a yes. It authors and never executes, ending at `/plan-build` — and applies `plan-review`'s cycle inline, because a skill cannot invoke a sibling that sets `disable-model-invocation: true`. |
 | `plan-review` | Reviews and refines a plan until nothing above Very Low remains, then fixes the remaining nits in a closing pass — only deliberate tradeoffs stay, with reasons. Round 1 is run by a reviewer subagent it dispatches, which did not write the plan (`reviewer-prompt.md`); later rounds are scoped re-checks in-thread against the same checklist (`checklist.md`), which also checks whether a plan can be executed unattended: its markers, done-states, failable Verification and scope cuts. Every finding is CONFIRMED with a quote or marked UNVERIFIED, and a stall rule stops the loop if findings stop moving. `/code-review` is an optional extra pass whose mode is logged, never the source of independence. |
-| `plan-code-review` | Reviews the code the session wrote, in two passes, and fixes what they find: `/code-review` at high depth on the session's own changes in each repository, then `/pr-review-toolkit:review-pr` on each open pull request the session opened or pushed to. The session fixes every finding at Low or above on its own paths, runs the repository's own checks, re-reviews up to three rounds, fixes the Very Lows once, then commits PR fixes under the project's commit rules and pushes them to the PR's own branch. Never merges, force-pushes or comments. |
+| `plan-code-review` | Reviews the code the session wrote, in two passes, and fixes what they find: `/code-review` at high depth on the session's own changes in each repository, then `/pr-review-toolkit:review-pr` on each open pull request the session opened or pushed to, or only on the PRs named as arguments. A reviewer helper (`reviewer-prompt.md`) stands in where a command is absent or the toolkit missed files. The session fixes every finding at Low or above on its own paths, runs the repository's own checks and reviews up to three rounds in all, then fixes the Very Lows once. On each PR branch it commits the session's work and fixes under the project's commit rules and pushes them, sha-pinned, to the PR's own branch, only when the checks pass (`COMMIT-AND-PUSH.md`). Never merges, force-pushes or comments. |
 | `verify-changes` | Stages conversation-related changes, runs code review per repo, summarizes. |
 | `migrate` | Ports HTTP endpoints or cron jobs between two codebases, driven by a per-project profile. |
 | `update-js-libs` | Updates npm/yarn/pnpm dependencies, classifies the bumps, runs the project's checks. |
 | `12factor` | Audits a project against the Twelve-Factor App methodology: grades all 12 factors with file-level evidence and fixes, report in chat. |
 
-`skills/plan-shared/` is not a command. It holds what the seven `plan-*` skills share, each in one
+`skills/plan-shared/` is not a command. It holds what the `plan-*` skills share, each in one
 place: `STOPS.md` (the stop-list), `CONVENTIONS.md` (how a plan is found and read, the severity
 scale), `scripts/table-claims.sh` (checks a Progress table's shas and paths against git and disk)
 and `scripts/tiers.sh` (prints a host's model tiers). `install.sh` links it beside the skills, which
@@ -104,7 +104,7 @@ strong and strongest falling back to Claude Opus if that call fails. Contributor
 `opencode/plugins/contributor-redact/` plugin strips secrets and infrastructure identifiers from requests to
 them (ids with `-contributor` or `-free`/`:free`, `big-pickle`, and the OpenRouter routers `auto`, `fusion`,
 `pareto-code` and `bodybuilder`). The `opencode/plugins/plan-dispatch-guard/` plugin holds plan runs to
-their tiers: once a session loads `plan-add`, `-build`, `-review` or `-finish`, every
+their tiers: once a session loads `plan-add`, `-build`, `-code-review`, `-review` or `-finish`, every
 `subagent` call in it must name a model `tiers.sh opencode` prints, or it is refused before it starts,
 and the model sees `model` as required (OpenCode's own schema says never to set it). `install.sh` links
 both into `~/.config/opencode/plugins/`, so what OpenCode runs is whatever this checkout has — and
@@ -232,7 +232,8 @@ and restart Codex.
   directory are written once for the whole family instead of copied into every skill that runs a
   plan. The close-outs reach sideways too: `plan-build`'s reads `plan-finish`'s files, and
   `plan-add`'s reads `plan-review`'s, because a skill cannot invoke a sibling that sets
-  `disable-model-invocation: true`.
+  `disable-model-invocation: true`. `plan-code-review` reads `verify-changes/SKILL.md`, *Resolve
+  staging set*, for its dirty-path rule, so that rule is written once.
 - **Run `bash check-plan-skills.sh` after touching any `plan-*` skill, `plan-shared/`, or the plan
   rules.** It checks line counts, frontmatter, that the ladder and stop-list live in one place,
   links, time-sensitive wording, the severity scale, that no skill file holds an iconed Progress row,

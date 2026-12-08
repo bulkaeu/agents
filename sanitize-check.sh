@@ -26,6 +26,11 @@ cd "$REPO" || exit 2
 # \b matters: without it, [A-Z]{2,5}-[0-9]+ matches "ENSE-2" inside "LICENSE-2.0".
 GENERIC='/Users/|\b[A-Z]{2,5}-[0-9]+|gitlab\.com/'
 TERMS_FILE="$REPO/.sanitize-terms"
+# .sanitize-terms is gitignored, so a linked worktree has none: fall back to the main checkout's.
+if [[ ! -f "$TERMS_FILE" ]]; then
+  common="$(cd "$REPO" && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd)"
+  [[ -n "$common" && -f "$(dirname "$common")/.sanitize-terms" ]] && TERMS_FILE="$(dirname "$common")/.sanitize-terms"
+fi
 # Tracked, unlike .sanitize-terms: these are documented placeholders and boilerplate that
 # legitimately look like the thing being caught. Fixed strings, one per line.
 ALLOW_FILE="$REPO/.sanitize-allow"

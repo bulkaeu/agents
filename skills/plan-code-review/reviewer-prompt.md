@@ -1,14 +1,41 @@
 # Reviewer prompt — the helper for hosts without the two commands
 
-The prompt `plan-code-review` gives one fresh `Explore` subagent when a pass's command is absent, or
-when `review-pr` did not cover every changed file (*Hosts without the two commands* and *Known gap* in
-[SKILL.md](SKILL.md)). The helper runs on the strong tier, its model set explicitly. One dispatch
-reviews one pass in one checkout.
+The controller-facing part of this file runs from here to the `---` line; only the text below that
+line, its four placeholders filled in and nothing added, goes to the helper (as in
+[DISPATCH.md](../plan-build/DISPATCH.md) §4). No hints, no expected findings, no remarks about the
+change: everything the reviewer needs is below the line, because `Explore` loads no instruction files
+on Cursor, Codex or OpenCode. The reply is saved verbatim and feeds the skill's fix loop and cycle log.
 
-The controller fills the four placeholders below and adds nothing else: no hints, no expected
-findings, no remarks about the change. Everything the reviewer needs is in this file, because
-`Explore` loads no instruction files on Cursor, Codex or OpenCode. The reply is saved verbatim and
-feeds the skill's fix loop and cycle log.
+## When to dispatch
+
+[SKILL.md](SKILL.md) dispatches one helper per pass, per checkout, when:
+
+- **the pass's command is absent** — always on Cursor, Codex and OpenCode, or on a Claude Code without
+  the plugin;
+- **pass 1 has a deleted own path**, which a `/code-review` path target cannot show — `{paths}` then
+  holds only the deleted paths;
+- **`review-pr` did not cover the PR** (*Known gap*, below).
+
+The helper is an `Explore` subagent (`explore` on Cursor and OpenCode, the `explorer` agent on Codex)
+on the **strong** tier, its model and effort set explicitly per `CONVENTIONS.md`, *Model tiers*, and
+DISPATCH.md §3. Pass 1 reviews correctness at high depth; pass 2 the five aspects of SKILL.md step 5.
+
+## Known gap
+
+`review-pr` reviews the unstaged diff (`git diff --name-only`), which after step 5.2's commit holds only
+a peer's dirty files; its summary names only files with findings, and it skips aspects it judges not to
+apply. So after each run, unless its output shows every requested aspect ran over every file in
+`<pr-paths>`, the controller reviews that PR again through this helper (`{pass}` 2) and says so in the
+report. Expect that on most runs.
+
+## Checking the reply
+
+Findings come with file, line, severity on the scale below and evidence (a quoted line, or a command
+and its output), each CONFIRMED or UNVERIFIED. The reply's `Files reviewed` count must equal the
+`{paths}` count less any it calls unchanged, and it must end in a `Totals` line. An `ERROR:` reply, or
+any other shape, is *review failed* (SKILL.md step 2): retried once, never counted as clean.
+
+## The placeholders
 
 - `{pass}` — `1` (the session's own code) or `2` (an open pull request).
 - `{repo}` — the absolute path of the checkout to review in: pass 1, the repository in scope; pass 2,
@@ -18,10 +45,10 @@ feeds the skill's fix loop and cycle log.
   committed and uncommitted edits together. `<start>` is the parent of the session's first commit on
   the checkout's current branch; the empty tree (`git hash-object -t tree /dev/null`) when that commit
   is a root commit; `HEAD` when the session committed nothing there. Pass 2:
-  `git diff <merge-base> -- <pr-paths>`, which also compares with the working tree, so re-review
-  rounds see uncommitted fixes, while a peer's dirty file outside the PR stays out. `<merge-base>` and
-  `<pr-paths>` are SKILL.md's step 5: `<base>` from `gh pr view <n> --json baseRefName`, fetched from
-  the base repository's remote first, never the local branch.
+  `git diff <merge-base> -- <pr-paths>`, which also compares with the working tree, so re-review rounds
+  see uncommitted fixes. A peer's dirty file outside the PR stays out; a peer's uncommitted edit to a
+  PR file is in the diff, and findings in it are reported, not fixed. `<merge-base>` and `<pr-paths>`
+  are SKILL.md's step 5.3.
 - `{paths}` — the files under review, one per line, repository-relative. Pass 1: the session's own
   paths, untracked new files included. Pass 2: `<pr-paths>`, untracked own paths included.
 
@@ -38,7 +65,9 @@ reply; the controller saves it verbatim.
 
 - **Pass:** `{pass}` — it decides what you review for (below).
 - **Checkout:** `{repo}` — run every command here.
-- **The change:** run `{diff}` in that checkout. It shows every edit to a tracked file.
+- **The change:** run `{diff}` in that checkout. It shows every edit to a tracked file. If it exits
+  non-zero or writes an error, reply `Pass: {pass}` and `ERROR: <the command> — <its error>`, and
+  nothing else.
 - **The files under review:**
 
   ```text
@@ -47,7 +76,7 @@ reply; the controller saves it verbatim.
 
   For a file in this list that the diff does not show, run `git ls-files -- <file>`: if it prints
   nothing, the file is new and untracked, so read it in full; if it prints the path, the file has no
-  net change, so say so and do not review it. Read the code around a hunk, and the callers of
+  change in this diff, so say so and do not review it. Read the code around a hunk, and the callers of
   anything it changes, whenever a hunk needs context.
 
 Nothing else comes with the change. Never fill a gap with a guess: a claim you could not check is
