@@ -32,9 +32,8 @@ REWI is a case the skill must satisfy:
 ## Push
 
 **Push only when all of this holds**: the PR is open, pass 2's review ran (never *review failed*), and
-neither the PR nor its checkout is *stuck* (SKILL.md step 3: no finding at Low or above left, and every
-named check ran and passed in the last check run, the one after the Very Low fixes). Otherwise push
-nothing, and report *not pushed* with the reason.
+neither the PR nor its checkout is *stuck*, as SKILL.md step 3 defines it. Otherwise push nothing,
+and report *not pushed* with the reason.
 
 1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5.1 read.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.

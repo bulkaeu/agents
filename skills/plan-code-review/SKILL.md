@@ -99,10 +99,11 @@ are in scope, is retried once, then reported as *review failed* — never as cle
   to answer → *not run*, with the reason.
 - **Review again** (step 2) until no finding at Low or above remains — **three rounds at most, the
   first review included**.
-- **Then fix the Very Lows once**, with no re-review, and run the checks once more: a fix that turns a
-  check red is reverted, and the finding reported.
-- **Stuck**: when the loop ends with a finding at Low or above, or the last check run left a check red
-  or *not run*, that checkout is *stuck*. Report each, with its location.
+- **Then fix the Very Lows once**, with no re-review, and run the checks once more. A check that turns
+  red → revert those fixes (one at a time, to find the culprit), report the finding, and run the checks
+  again; that run is the *last check run*.
+- **Stuck**: when the loop ends with a finding at Low or above, a round ended as *review failed*, or the
+  last check run left a check red or *not run*, that checkout is *stuck*. Report each, with its location.
 
 ## Step 4 — Resolve the open PRs
 

@@ -12,8 +12,8 @@ on Cursor, Codex or OpenCode. The reply is saved verbatim and feeds the skill's 
 
 - **the pass's command is absent** — always on Cursor, Codex and OpenCode, or on a Claude Code without
   the plugin;
-- **pass 1 has a deleted own path**, which a `/code-review` path target cannot show — `{paths}` then
-  holds only the deleted paths;
+- **pass 1 runs per own path** (SKILL.md step 2) **and one of them is deleted**, which a path target
+  cannot show — `{paths}` then holds only the deleted paths;
 - **`review-pr` did not cover the PR** (*Known gap*, below).
 
 The helper is an `Explore` subagent (`explore` on Cursor and OpenCode, the `explorer` agent on Codex)
@@ -42,7 +42,8 @@ any other shape, is *review failed* (SKILL.md step 2): retried once, never count
   the worktree holding the PR's head branch.
 - `{diff}` — one read-only git command, run in `{repo}`, that prints the whole change. Pass 1:
   `git diff <start> -- <each own path>`, which compares `<start>` with the working tree, so it shows
-  committed and uncommitted edits together. `<start>` is the parent of the session's first commit on
+  committed and uncommitted edits together; for a deleted-path dispatch, `-- <each deleted path>`
+  instead. `<start>` is the parent of the session's first commit on
   the checkout's current branch; the empty tree (`git hash-object -t tree /dev/null`) when that commit
   is a root commit; `HEAD` when the session committed nothing there. Pass 2:
   `git diff <merge-base> -- <pr-paths>`, which also compares with the working tree, so re-review rounds
@@ -50,7 +51,8 @@ any other shape, is *review failed* (SKILL.md step 2): retried once, never count
   PR file is in the diff, and findings in it are reported, not fixed. `<merge-base>` and `<pr-paths>`
   are SKILL.md's step 5.3.
 - `{paths}` — the files under review, one per line, repository-relative. Pass 1: the session's own
-  paths, untracked new files included. Pass 2: `<pr-paths>`, untracked own paths included.
+  paths, untracked new files included; for a deleted-path dispatch, only the deleted paths. Pass 2:
+  `<pr-paths>`, untracked own paths included.
 
 ---
 
