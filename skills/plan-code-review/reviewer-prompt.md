@@ -1,7 +1,7 @@
 # Reviewer prompt — the helper for hosts without the two commands
 
 The prompt `plan-code-review` gives one fresh `Explore` subagent when a pass's command is absent, or
-when `review-pr` covered no changed file (*Hosts without the two commands* and *Known gap* in
+when `review-pr` did not cover every changed file (*Hosts without the two commands* and *Known gap* in
 [SKILL.md](SKILL.md)). The helper runs on the strong tier, its model set explicitly. One dispatch
 reviews one pass in one checkout.
 
@@ -17,9 +17,13 @@ feeds the skill's fix loop and cycle log.
   `git diff <start> -- <each own path>`, which compares `<start>` with the working tree, so it shows
   committed and uncommitted edits together. `<start>` is the parent of the session's first commit in
   that repository, or `HEAD` when the session committed nothing there. Pass 2: `git diff
-  <base>...HEAD`, `<base>` the PR's base branch.
+  <merge-base>`, which also compares with the working tree, so re-review rounds see uncommitted
+  fixes. `<merge-base>` is `git merge-base <base-remote>/<base> HEAD`: `<base>` from `gh pr view <n>
+  --json baseRefName`, fetched from `<base-remote>`, the base repository's remote, first; never the
+  local branch.
 - `{paths}` — the files under review, one per line, repository-relative. Pass 1: the session's own
-  paths, untracked new files included. Pass 2: the output of `git diff --name-only <base>...HEAD`.
+  paths, untracked new files included. Pass 2: the output of `git diff --name-only <merge-base>`,
+  plus the session's untracked own paths.
 
 ---
 

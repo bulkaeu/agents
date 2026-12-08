@@ -24,8 +24,9 @@ That file still owns the severity scale and the model tiers used here.
 
 ## Hard rules
 
-- **Own paths only.** The session edits, stages and commits only paths in its own scope (step 1). A
-  finding in a peer's path is reported, never fixed (`shared-state-between-agents.md`).
+- **Own paths only.** The session edits, stages and commits only paths in its own scope (step 1; for a
+  PR named by argument, step 4). A finding in a peer's path is reported, never fixed
+  (`shared-state-between-agents.md`).
 - **Review, never let a reviewer write.** `/code-review` runs without `--fix` and without `--comment`.
   `review-pr` runs with the five reviewing aspects and never `simplify` or `all`: both start
   `code-simplifier`, an agent that edits code.
@@ -34,15 +35,15 @@ That file still owns the severity scale and the model tiers used here.
   PR, or reply to a review. `third-party-skills.md` governs the plugin; `STOPS.md` in
   [plan-shared](../plan-shared/STOPS.md) governs every other gated action, unchanged.
 - **Never switch a shared checkout's branch.** A PR is reviewed where its branch already lives (step 5).
-- **Commit by explicit path** (`git commit --only <paths>`), never `git add -A`, `.` or `commit -a`.
+- **Commit by explicit path** (`git add -- <paths>`, then `git commit --only -- <paths>`), never
+  `git add -A`, `.` or `commit -a`.
 - **A check you did not run is not a check that passed.** The report names each check and its result.
 
 ## Severity
 
 `CONVENTIONS.md`, *Severity scale*: Critical, High, Medium, Low, Very Low. `/code-review` reports on
-that scale. The toolkit's labels map onto it as follows: what the toolkit calls critical issues are
-Critical, what it calls important issues are Medium, and what it calls suggestions are Low. The cycle
-log uses the scale's words only.
+that scale. The toolkit's critical issues are Critical, its important issues Medium, its suggestions
+Low. The cycle log uses the scale's words only.
 
 ## Step 1 — Resolve the scope
 
@@ -72,23 +73,21 @@ The target is:
 - **the current diff** (no target), when it is uncommitted and every dirty path is the session's own;
 - **otherwise each own path**, as a path target, one run per path.
 
-Never `--fix`, never `--comment`.
-
 ## Step 3 — Fix pass 1's findings
 
-- **Fix each finding at Low or above** yourself, editing only own paths. A finding in a peer's path is
-  reported with its location, not fixed.
+- **Fix each finding at Low or above** yourself, on own paths only; one in a peer's path is reported.
 - **Run that repository's own checks**, as its `AGENTS.md` / `CLAUDE.md` / build config names them.
   A failing check is fixed like a finding.
 - **Re-review** (step 2) until no finding at Low or above remains — **three rounds at most**. Past
   three, stop and report the stuck findings with their locations.
 - **Then fix the Very Lows once**, with no re-review.
 
-Pass 1 fixes in a repository with no open PR stay uncommitted; step 7 lists them by path.
+Pass 1 fixes on a branch no open PR holds stay uncommitted; step 7 lists them by path.
 
 ## Step 4 — Resolve the open PRs
 
-- **Arguments given:** the PR numbers or URLs they name, and nothing else.
+- **Arguments given:** the PR numbers or URLs they name, and nothing else. Naming a PR asks for its
+  fixes too: its changed files (`git diff --name-only <merge-base>`, step 5) are own paths for pass 2.
 - **Otherwise:** every PR this session opened or pushed to, kept where
   `gh pr view <n> --json state` reports `OPEN`.
 - **Unclear** which PRs are the session's → list the candidates and ask.
@@ -102,26 +101,32 @@ No open PR → skip to step 7.
 1. **Find the checkout.** The worktree already holding the PR's head branch (`git worktree list`);
    else create one per the project's declared worktree convention in its `AGENTS.md` / `CLAUDE.md`.
    **None declared → ask.** Never switch a shared checkout's branch to reach the PR.
-2. **Note `git status --short`** in that checkout.
-3. **Check that the command exists**, then run, in that checkout:
+2. **Commit first.** Read the project's rules (*Following the project's own rules*), then commit the
+   session's own uncommitted paths (step 1) there, by explicit path, under its subject rule: checked in
+   pass 1 or earlier edits on that branch, so pass 2 reviews, and step 6 pushes, a checked state.
+3. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`;
+   `git fetch <base-remote> <base>`, `<base-remote>` being the remote whose URL is the repository
+   `gh` resolved in step 4; then `<merge-base>` = `git merge-base <base-remote>/<base> HEAD`.
+4. **Note `git status --short`**, then **check that the command exists** and run, in that checkout:
 
    ```text
    /pr-review-toolkit:review-pr code tests errors comments types
    ```
 
-4. **Compare `git status --short`.** Any difference means the toolkit changed files: list them and ask
+5. **Compare `git status --short`.** Any difference means the toolkit changed files: list them and ask
    before keeping or committing any of them.
-5. **Check the coverage** (*Known gap* below).
+6. **Check the coverage** (*Known gap* below).
 
 ## Step 6 — Fix pass 2's findings, commit and push
 
 1. **Fix, check, re-review** exactly as step 3: Low and above in the loop, three rounds at most, own
    paths only, the repository's own checks after each round, the Very Lows once at the end.
-2. **Read the project's rules** (*Following the project's own rules* below) before the first commit.
-3. **Commit by explicit path**: `git commit --only <paths>`, under the project's subject rule.
-4. **Read the head branch from the remote**: `gh pr view <n> --json headRefName` gives `<branch>`.
-   Not `@{u}`: bulkaeu-style worktree branches have their upstream unset on purpose.
-5. **Fetch and compare**, `<sha>` being the session's last commit on that branch:
+2. **Commit by explicit path** under the subject rule: `git add -- <paths>`, then
+   `git commit --only -- <paths>`, `<paths>` being the own paths pass 2's fixes changed.
+3. **Read the head from the PR**: `gh pr view <n> --json headRefName,headRepositoryOwner,headRepository`
+   gives `<branch>`, and `<remote>` is the remote whose URL is that head repository. **No such remote
+   → stop and ask; push nothing.** Not `@{u}`: bulkaeu-style worktree branches leave it unset.
+4. **Fetch and compare**, `<sha>` being the session's last commit on that branch:
 
    ```bash
    git fetch <remote> <branch>
@@ -129,8 +134,7 @@ No open PR → skip to step 7.
    ```
 
    Every commit listed must be one this session made. **Any other → stop and ask; push nothing.**
-6. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`. Never force, never
-   merge, never comment.
+5. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`; never force, merge or comment.
 
 ## Step 7 — Report
 
@@ -142,11 +146,11 @@ One cycle log per pass, per repository or PR:
 
 Then, per pass: findings by severity, what was fixed, commits pushed (sha and PR URL), anything stuck
 or not fixed with the reason, and which reviewer ran — the command, or the reviewer helper and why.
-**Pass 1 fixes in a repository with no open PR stay uncommitted**, listed by path for the user.
+**Pass 1 fixes on a branch no open PR holds stay uncommitted**, listed by path for the user.
 
 ## Following the project's own rules
 
-The skill carries no project's conventions. Before step 6 commits anything, read the project's
+The skill carries no project's conventions. Before step 5 or 6 commits anything, read the project's
 `AGENTS.md` / `CLAUDE.md` for the commit subject rule, the branch rule and anything forbidden in a
 commit message, and obey them. A repository that names no rule gets a plain subject.
 
@@ -171,28 +175,26 @@ review); its header says what fills each.
 - **Pass 1:** correctness review of the named diff at high depth — logic errors, unhandled edge cases,
   broken callers, security at trust boundaries, data loss.
 - **Pass 2:** the five aspects of step 5 — code, tests, error handling (silent failures), comments,
-  type design — over the PR's diff, `git diff <base>...HEAD`.
+  type design — over `git diff <merge-base>` (step 5), which shows uncommitted fixes too.
 
 Both return findings with file, line, severity on the scale above, and a quoted line as evidence.
 Everything after the review — fixing, checks, rounds, commit, push — is identical on every host.
 
 ## Known gap
 
-`review-pr` analyses the git diff by default. On a PR branch whose changes are all committed, the
-working-tree diff is empty and the review may cover nothing. So after each run, read the toolkit's
-summary: if it names **no changed file** while `git diff <base>...HEAD` is non-empty, review that PR
-again through the reviewer helper above (`{pass}` 2, `{diff}` the `git diff <base>...HEAD` just
-checked), and say so in the report.
+`review-pr` analyses the working-tree diff by default, which after step 5's commit is empty or partial.
+So after each run, read the toolkit's summary: unless it names **every** file in `git diff --name-only
+<merge-base>`, review that PR again through the reviewer helper above (`{pass}` 2, `{diff}`
+`git diff <merge-base>`), and say so in the report.
 
 ## Example
 
 The session edited two files in one repository and pushed one commit to an open PR there.
 
-1. Scope: the two dirty paths plus the commit's paths. The work is part committed, part dirty, so
-   pass 1 runs `/code-review high <path> --max-findings all` once per own path.
-2. Round 1: one Medium, one Very Low. The Medium is fixed, checks pass; round 2 finds nothing at Low
-   or above. The Very Low is fixed once.
-3. Pass 2 runs `review-pr` in the worktree holding the PR's branch; `git status --short` is unchanged.
-4. Two Lows fixed, committed by path under the project's subject rule; the fetch shows only this
-   session's commits ahead; `git push origin <sha>:<branch>`.
-5. The report: two cycle logs, the pushed sha with the PR URL, nothing stuck.
+1. Scope: the two dirty paths plus the commit's. Part committed, part dirty, so pass 1 runs
+   `/code-review high <path> --max-findings all` per own path.
+2. Round 1: one Medium, fixed, checks pass; round 2 is clean. One Very Low, fixed once.
+3. Pass 2, in the worktree holding the PR's branch: the two paths are committed by path under the
+   subject rule, then `review-pr` runs; `git status --short` is unchanged.
+4. Two Lows fixed and committed by path; the fetch shows only this session's commits ahead;
+   `git push origin <sha>:<branch>`. The report: two cycle logs, the pushed sha and PR URL.
