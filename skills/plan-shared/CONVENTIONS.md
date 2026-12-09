@@ -162,8 +162,8 @@ a run uses its output (`plan-build` §2), never this table from memory.
 
 - **Claude Code:** the session's own model.
 - **Cursor:** the session's own model.
-- **Codex:** start with `codex --profile plan-run`, defined in `~/.codex/config.toml` — Sol at
-  medium effort, Fast mode off: Fast draws subscription limits at 2.5× Standard.
+- **Codex:** start with `codex --profile plan-run`, defined in `~/.codex/plan-run.config.toml` —
+  Sol at medium effort, Fast mode off: Fast draws subscription limits at 2.5× Standard.
 - **OpenCode:** the session's own model.
 
 ## On Codex
