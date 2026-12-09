@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plan Code Review"
+  short_description: "Reviews and fixes the session's code and its open PRs"
+policy:
+  allow_implicit_invocation: false

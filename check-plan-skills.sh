@@ -17,7 +17,7 @@ if [[ "${1:-}" == "--root" ]]; then
 fi
 cd "$ROOT" || exit 2
 
-SKILLS=(plan-add plan-build plan-finish plan-review plan-status plan-summary)
+SKILLS=(plan-add plan-build plan-code-review plan-finish plan-review plan-status plan-summary)
 checks=0
 # Failures go to a report file, not a counter: a counter bumped inside a pipeline lives in a
 # subshell and is lost (bash 3.2, the macOS default, has no lastpipe).
@@ -26,11 +26,20 @@ trap 'rm -f "$REPORT"' EXIT
 
 fail() { echo "FAIL [$1] $2 — $3" | tee -a "$REPORT"; }
 
-# Every markdown file in the family, repo-relative.
+# K0 — SKILLS names exactly the skills/plan-*/ directories (plan-shared aside), and each exists:
+# a skill missing from the list would escape every per-skill check without a failure.
+DIRS=()
+for s in "${SKILLS[@]}"; do DIRS+=("skills/$s"); done
+DIRS+=(skills/plan-shared)
+for d in "${DIRS[@]}"; do [[ -d "$d" ]] || fail K0 "$d:1" "listed in SKILLS but missing"; done
+for d in skills/plan-*/; do
+  s="$(basename "$d")"
+  [[ "$s" == plan-shared || " ${SKILLS[*]} " == *" $s "* ]] || fail K0 "$d:1" "not listed in SKILLS"
+done
+
+# Every markdown file in the family, repo-relative, built from the same list.
 FILES=()
-while IFS= read -r f; do FILES+=("$f"); done < <(
-  find skills/plan-add skills/plan-build skills/plan-finish skills/plan-review \
-    skills/plan-status skills/plan-summary skills/plan-shared -name '*.md' -type f 2>/dev/null | sort)
+while IFS= read -r f; do FILES+=("$f"); done < <(find "${DIRS[@]}" -name '*.md' -type f 2>/dev/null | sort)
 [[ ${#FILES[@]} -gt 0 ]] || { echo "FAIL [K0] $ROOT — no plan-skill files found"; exit 1; }
 
 # Grep the family for a pattern, excluding one file; report each hit.
@@ -71,6 +80,7 @@ for s in "${SKILLS[@]}"; do
   case "$s" in
     plan-add) want='argument-hint: "<what to add> [optional plan path]"' ;;
     plan-build) want='argument-hint: "[optional plan path] [--dry-run]"' ;;
+    plan-code-review) want='argument-hint: "[optional PR numbers or URLs]"' ;;
     *) want='argument-hint: "[optional plan path]"' ;;
   esac
   frontmatter "$f" | grep -qxF "$want" || fail K2 "$f:1" "argument-hint changed; want $want"
@@ -87,7 +97,7 @@ for s in "${SKILLS[@]}"; do
   [[ "$d" == *"Use when "* ]] || fail K3 "$f:3" "description lost its 'Use when …' trigger"
 done
 
-# K4 — the ladder's rung phrases live only in CONVENTIONS.md; all six skills cite it
+# K4 — the ladder's rung phrases live only in CONVENTIONS.md; every family skill cites it
 checks=$((checks + 1))
 hits_except K4 skills/plan-shared/CONVENTIONS.md 'settings\*\.json|ecently modified (plan )?in `~/\.claude/plans/`' \
   "plan ladder restated; cite plan-shared/CONVENTIONS.md" | record
@@ -103,7 +113,7 @@ hits_except K5 skills/plan-shared/STOPS.md '[Mm]igration, deploy, publish(,| and
   "asked-alone set restated outside STOPS.md" | record
 hits_except K5 skills/plan-shared/STOPS.md 'chain it, or wrap it' \
   "harness-prompt rule restated outside STOPS.md" | record
-for s in plan-build plan-finish; do
+for s in plan-build plan-code-review plan-finish; do
   grep -q 'STOPS\.md' "skills/$s/SKILL.md" 2>/dev/null || fail K5 "skills/$s/SKILL.md:1" "does not cite STOPS.md"
 done
 
@@ -194,6 +204,8 @@ placeholders() { # <file> <allowed, space-separated>
 }
 placeholders skills/plan-build/implementer-prompt.md "brief findings out" | record
 placeholders skills/plan-build/reviewer-prompt.md "brief diff report findings checks" | record
+placeholders skills/plan-code-review/reviewer-prompt.md "pass repo diff paths" | record
+placeholders skills/plan-review/reviewer-prompt.md "plan checklist run_dir" | record
 
 # K13 — the executing skill keeps its standing orders near the top, where a re-read after a
 # context summary lands
@@ -232,8 +244,8 @@ checks=$((checks + 1))
 for s in "${SKILLS[@]}"; do
   f="skills/$s/agents/openai.yaml"
   [[ -f "$f" ]] || { fail K17 "$f:1" "missing"; continue; }
-  grep -qxF '  allow_implicit_invocation: false' "$f" \
-    || fail K17 "$f:1" "no exact line '  allow_implicit_invocation: false'"
+  awk '/^policy:/ {p = 1; next} /^[^ ]/ {p = 0} p && $0 == "  allow_implicit_invocation: false" {ok = 1}
+    END {exit !ok}' "$f" || fail K17 "$f:1" "no line '  allow_implicit_invocation: false' under policy:"
 done
 
 # K18 — the peer-safety phrases stay in the files that carry them
@@ -242,10 +254,25 @@ for pair in 'plan-build/EXECUTION.md|foreign path' \
   'plan-finish/SKILL.md|@{u}..HEAD' \
   "plan-shared/STOPS.md|upstream branch's name equals the local branch's" \
   'plan-shared/STOPS.md|<sha>:<branch>' \
-  'plan-review/SKILL.md|print the diff and wait'; do
+  'plan-review/SKILL.md|print the diff and wait' \
+  'plan-code-review/SKILL.md|review-pr code tests errors comments types' \
+  'plan-code-review/SKILL.md|without `--fix` and without `--comment`' \
+  'plan-code-review/SKILL.md|git commit --only -- <paths>' \
+  'plan-code-review/COMMIT-AND-PUSH.md|git push <remote> <sha>:<branch>' \
+  'plan-code-review/COMMIT-AND-PUSH.md|Never a shell variable' \
+  'plan-code-review/COMMIT-AND-PUSH.md|git ls-remote <remote> refs/heads/<branch>' \
+  'plan-code-review/COMMIT-AND-PUSH.md|Any other' \
+  'verify-changes/SKILL.md|## Resolve staging set' \
+  'plan-shared/CONVENTIONS.md|## Severity scale' \
+  'plan-shared/CONVENTIONS.md|## Model tiers'; do
   f="skills/${pair%%|*}"; phrase="${pair#*|}"
   grep -qF -- "$phrase" "$f" 2>/dev/null || fail K18 "$f:1" "missing phrase '$phrase'"
 done
+# …and no fenced command in plan-code-review forces a push, commits everything, or lets a reviewer write
+for f in skills/plan-code-review/*.md; do
+  awk -v f="$f" '/^ *```/ {fence = !fence; next}
+    fence && /git push (-f|--force)|commit -a|--fix/ {printf "FAIL [K18] %s:%d — unsafe command in a fence\n", f, NR}' "$f"
+done | record
 
 # K19 — no line over 110 characters (fenced code included) unless a single URL or a table row.
 # awk counts bytes here, so continuation bytes of multibyte characters are dropped before measuring.

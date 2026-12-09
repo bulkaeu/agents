@@ -1,7 +1,7 @@
 # The stop-list
 
-The one list of things a plan skill must not do without an explicit yes. `plan-build`
-and `plan-finish` both cite it and keep no copy: two copies of a safety list drift, silently.
+The one list of things a plan skill must not do without an explicit yes. `plan-build`,
+`plan-code-review` and `plan-finish` cite it and keep no copy: two copies of a safety list drift, silently.
 
 **Exhaustive.** Everything not listed here is work, not a question. Inventing a reason to ask costs
 the user the time these skills exist to save.

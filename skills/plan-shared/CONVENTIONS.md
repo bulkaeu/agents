@@ -1,6 +1,6 @@
 # Plan-skill conventions
 
-Shared by all six plan skills. Each `SKILL.md` cites this file instead of restating it, so a
+Shared by every plan skill. Each `SKILL.md` cites this file instead of restating it, so a
 change here lands everywhere at once. The rules a plan *author* reads — `plan-progress-section.md`,
 `plan-atomic-todos.md`, `plan-ticket-tracking.md` — own the formats; this file owns how the skills
 read them.
@@ -40,7 +40,7 @@ all but name. (The two offers below are not exceptions: `plan-finish`'s repo-onl
 new-plan option name no candidate, so neither previews nor ranks one.)
 
 **The last rung picks a plan only for the read-only skills**, `plan-status` and `plan-summary`.
-The four that edit or execute — `plan-add`, `plan-review`, `plan-build`,
+The four that edit or execute a plan — `plan-add`, `plan-review`, `plan-build`,
 `plan-finish` — list the candidates from rung 4 and stop there instead: executing or editing the
 wrong plan is not a mistake you can take back. `plan-finish` then offers a repo-only audit, which
 needs no plan. `plan-add` can also create, so every list it stops on — last rung or two plausible at
@@ -107,7 +107,7 @@ what the closing question is for — but never with rows open, except behind a h
 
 ## Severity scale
 
-One scale for every review in the family — plan review, row review, final review, stage review.
+One scale for every review in the family — plan review, row review, final review, stage review, code review.
 
 | Severity | Meaning |
 | --- | --- |
