@@ -113,7 +113,7 @@ saying goes under `Reconcile:` as an `observation:` line.
 Start at the **first open row in table order** — `🟡` or `⬜`. Usually that is the `🟡` a crashed
 run left, but a `✅` that reconciliation demoted to `⬜` comes before it and runs first; starting at
 the `🟡` would skip it for good. Then the loop in `EXECUTION.md`, unchanged: `🟡` → work → verify →
-`✅` with Notes, parking what `RULES.md` says to park, final review, close-out and one question at
+`✅` with Notes, parking what `RULES.md` says to park, final review and one question at
 the end (`CLOSEOUT.md`) — unless a hand-off row ends the run first. Record a run base only if the
 Run log has none (`EXECUTION.md`, *The loop*).
 

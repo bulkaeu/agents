@@ -103,7 +103,7 @@ A subagent's claim clears none of these (rule 9).
   has one. A crash then loses at most one row, and the next row's base is clean.
 - **Unless the plan has its own commit row** for that work: then that row commits, and the
   executor does not pre-empt it.
-- The plan's own table and Run log are committed by the plan's commit rows, or at close-out.
+- The plan's own table and Run log are committed by the plan's commit rows, or later by `/plan-finish`.
 - `git status --short` between staging and committing shows only the paths you named (rule 6).
 
 ## The Run log
@@ -119,7 +119,7 @@ in the file, so it survives a context summary. It holds:
 - `created: <path or process> — <what>` when the run makes anything outside the repositories and the
   run directory that outlives its row — a worktree, a toolchain, a cache, a background process, a home folder;
 - every ruling, `R<n> · <row id> · <what> — <why> — <cost if wrong>`;
-- every commit the run makes — dispatched row, commit row, close-out or fix wave — as
+- every commit the run makes — dispatched row, commit row or fix wave — as
   `commit: <short sha> <subject>`, right after it; one whose only paths are the plan file and its history
   file needs no line (`STOPS.md`);
 - every inline row that changes files, `inline <row id>: <paths>`;
@@ -140,7 +140,7 @@ A row whose step is to give the user work to do outside this run and stop — it
 
 1. Print exactly what the row says to print.
 2. Tick it `✅`.
-3. **End — with no final review, no closing question and no close-out.** They belong to the run
+3. **End — with no final review and no closing question.** They belong to the run
    that resumes after the user's part.
 4. Rows behind it stay `⬜`.
 
@@ -164,5 +164,5 @@ two parked rows in a row is a normal shape, not a spin.
 
 ## After the last row
 
-The final review, close-out, the single question and the report — and the order they run in — are
+The final review, the single question and the report — and the order they run in — are
 in [CLOSEOUT.md](CLOSEOUT.md), read when the last row closes. A hand-off row defers all of them.

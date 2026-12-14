@@ -11,7 +11,7 @@ rules it enforces; this is the canonical wording.
 Ordinary, reversible, in-scope work is simply done. Handing back a list of small, safe problems for
 the user to authorise one at a time costs them the time these skills exist to save.
 
-During execution the run asks **at most one question, after close-out**, covering the whole parked
+During execution the run asks **at most one question, after the final review**, covering the whole parked
 set — **except the asked-alone set in `STOPS.md`**, each of which is asked on its own with its
 exact command, **and the safety halts `STOPS.md` marks *Halts the run*** (a foreign path, no usable
 report, a base not an ancestor of `HEAD`), which stop the run at once and wait for the user.

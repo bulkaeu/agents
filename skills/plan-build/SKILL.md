@@ -39,8 +39,8 @@ After a context summary, re-read these, `RULES.md`, the Progress table, the Run 
    no code on it (`DISPATCH.md`).
 4. Only the controller writes the table, the Run log and commits.
 5. Stop only for `STOPS.md`. Every other judgement is a ruling, logged, and the run goes on.
-6. One question, after close-out — bar `STOPS.md`'s asked-alone set, each asked on its own, and its safety
-   halts, which end the run.
+6. One question, after the final review — bar `STOPS.md`'s asked-alone set, each asked on its own,
+   and its safety halts, which end the run.
 7. Dispatch on the tiers this run's `tiers.sh` printed (§2), `model` set on every dispatch, and log
    each dispatched row's models: `<row id> · implementer <model> · reviewer <model>`, one line per
    pass. A tier recalled from memory or copied from an earlier run's Run log is a defect.
@@ -81,8 +81,8 @@ All five, before any work:
 `cursor`, `claude-code`, or `other` for any host the table does not name — now, and again after any context
 summary. It reads `CONVENTIONS.md`'s table from disk; put its one-line output in the run's Run log header
 verbatim, beside `disk: <N> GiB free`: the Available column of `df -Pk "$HOME"`, in KiB, ÷ 1048576
-(close-out's clean-up baseline). The tiers line, not an earlier read of the table and not a previous run's
-header, is what every dispatch in this run uses.
+(the baseline `plan-finish`'s clean-up measures against later). The tiers line, not an earlier read
+of the table and not a previous run's header, is what every dispatch in this run uses.
 Where the variable `CLAUDE_SKILL_DIR` is unset, use this file's directory, in every file of this skill.
 
 **Concurrency** (`shared-state-between-agents.md`), in every repo in scope, asks whether this run would
@@ -115,27 +115,28 @@ Read [DRYRUN.md](DRYRUN.md) and follow it in place of §4 and §5: it rehearses 
 Per [EXECUTION.md](EXECUTION.md): the run base unless the Run log has one, then `🟡` → work
 (dispatched or inline) → verify → `✅` with Notes, one row at a time, parking what rule 3 says to park.
 
-## 5. Review, close out, ask, report
+## 5. Review, ask, report
 
-The final review, close-out, the single question and the report are all in [CLOSEOUT.md](CLOSEOUT.md) —
-including the order they happen in and the fact that `plan-finish`'s own closing ask is folded into
-the one question.
+The final review, the single question and the report are all in [CLOSEOUT.md](CLOSEOUT.md),
+including the order they happen in. The run does not apply `plan-finish`: that is too early at the
+end of a build, so the report points at `/plan-finish` for when the work is done, after any PRs
+are merged.
 
 **Unless the run ended at a hand-off row**, which defers all of them to the run that resumes.
 
 ## Examples
 
 **A fresh 12-row plan** — pre-flight clean, twelve rows worked in order: five code rows each built by
-an implementer, passed by a reviewer and committed; seven inline. Final review PASS, checks green,
-close-out applied from `plan-finish/CHECKLIST.md`, no parked rows. Report is one line, any rulings,
-and the stats line. The user was asked nothing after the initial approval.
+an implementer, passed by a reviewer and committed; seven inline. Final review PASS, no parked rows.
+Report is one line ending with the `/plan-finish` pointer, any rulings, and the stats line. The
+user was asked nothing after the initial approval.
 
 **A reviewer catches a defect** — row 4's reviewer finds a CONFIRMED path traversal the step's
 "copy verbatim" would ship. One fix round under a logged ruling, a re-review reports it ADDRESSED,
 and the row ticks with both review files cited. The ruling is in the report.
 
 **A plan with a deploy step at row 8** — rows 1–7 and 9–12 done, row 8 `⛔` *deploy, rule 3*, and
-whatever depended on it parked with *depends on 8*. Close-out runs on what landed. One closing
+whatever depended on it parked with *depends on 8*. The final review runs on what landed. One closing
 question, with the exact deploy command, so a yes is one word.
 
 **A plan with a migration and a deploy** — each asked on its own with its exact command, never folded

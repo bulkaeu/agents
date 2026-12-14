@@ -1,63 +1,51 @@
 # Close-out
 
 Read by `/plan-build` when the last row closes, starting or resuming — not before. It holds the final
-review, close-out, the single question and the report; the loop that leads here is
+review, the single question and the report; the loop that leads here is
 [EXECUTION.md](EXECUTION.md). A run that ends at a hand-off row reads none of it. Read
 [RULES.md](RULES.md) first — this file assumes it, and the rule numbers it cites are that file's.
 
 ## Contents
 
-- The final review, then close-out
+- The final review, and no plan-finish
 - Order, stated once
 - The report
 
-## The final review, then close-out
+## The final review, and no plan-finish
 
 **Final review** — after the last row, per `DISPATCH.md`: one reviewer on the whole run's diff, one
 fix wave, one re-review, the verdict in the Run log. It runs even when every row was inline, if the
 run changed any file in the plan's repositories.
 
-**Close-out** applies `plan-finish` inline. This skill cannot invoke `/plan-finish`: it sets
-`disable-model-invocation: true`, which hides it from the model entirely. So:
-
-1. Read `plan-finish/SKILL.md`, `plan-finish/CHECKLIST.md` and `plan-finish/CLEANUP.md` from the
-   sibling skill directory — `${CLAUDE_SKILL_DIR}/../plan-finish/`, or the same relative path on a host
-   that does not set that variable.
-2. Apply them **verbatim** — the audit, the fix-by-default posture, the per-ecosystem command tables.
-3. **Name the file you applied** in the report, so a reader can tell an applied checklist from a
-   remembered one.
-4. If the sibling is missing, do not improvise a close-out: print *run `/plan-finish`* and end.
-
-`plan-finish`'s own stop-list governs this stage, and `RULES.md` rule 3 applies here as everywhere.
-**Outside a git repository**, the commit and cleanup areas report *no repo* rather than being
-skipped silently. **Cleanup deletes scratch, never deliverables**: a file a row exists to create is
-the plan's output and stays; scratch is what the run made incidentally. In the run directory, the
-records stay, `scratch/` goes, uncited media is asked about.
+**No `plan-finish`.** The run neither applies nor reads `plan-finish`. Finishing a plan — its
+check-suite audit, commit state, docs and clean-up — is too early at the end of a build: the work
+may still go through review, fixes and a merge. The user runs `/plan-finish <plan>` when the work is
+done, after any PRs are merged, and the report says so. Until then the run directory, its
+`scratch/` and every `created:` item stay, for `plan-finish`'s clean-up to measure.
 
 ## Order, stated once
 
 ```
-execute → park what must be parked → final review → fix wave → close out
+execute → park what must be parked → final review → fix wave
        → one question covering the parked set → report, ending with "Rulings I made", then the stats line
-       → on yes: run the rows that yes releases, then review and close out again
+       → on yes: run the rows that yes releases, then review again
        → on no: they stay blocked
 ```
 
-`plan-finish`'s own *"not done — N items"* ask is **folded into that one question**. Rows parked by a
-no to the `needs: screen` ask (`EXECUTION.md`) are listed in the report, not asked again. A run that
-ends at a hand-off row does none of this; the resuming run does it at the true end.
+Rows parked by a no to the `needs: screen` ask (`EXECUTION.md`) are listed in the report, not asked
+again. A run that ends at a hand-off row does none of this; the resuming run does it at the true end.
 
-**A plan over 400 KiB at close-out moves its closed history out** as `plan-add/SKILL.md` step 7 says —
-the app stops rendering a plan near 512 KiB. The move comes after the fix wave and just before
-`plan-finish`'s audit begins, so the audit commits `<plan stem>-history.md` with the plan file as the
-run's own path, never as an unclaimed dirty file.
+**A plan over 400 KiB at the end of the run moves its closed history out** as `plan-add/SKILL.md`
+step 7 says — the app stops rendering a plan near 512 KiB. The move comes after the fix wave and
+before the question, and `<plan stem>-history.md` is the run's own path beside the plan file, never
+an unclaimed dirty file.
 
 ## The report
 
 Scale it to what happened. A clean run is its one-line summary plus the stats line:
 
 ```
-done · 12/12 · 5 rows reviewed, final review PASS · checks green · committed a1b2c3d
+done · 12/12 · 5 rows reviewed, final review PASS · committed a1b2c3d · next: /plan-finish <plan> when done
 Run: 2h 14m · helpers 11 (standard 9 · strong 2 · strongest 0) · first-pass reviews 4/5
 ```
 

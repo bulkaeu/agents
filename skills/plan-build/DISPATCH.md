@@ -18,7 +18,7 @@ on those rows: code it wrote would skip the review that is the point of this fil
 Each dispatched row gets `rows/<row id>/`: the base, then per pass `<n>` `brief-<n>.md`, `report-<n>.md`,
 `diff-<n>.patch`, `impl-checks-<n>-<k>.txt`, `checks-<n>.txt`, `review-<n>.md` — pass 1 the first attempt,
 each fix round adding one; the script numbers the diffs, you the rest. Temporary files the run or its
-helpers make go under `<run directory>/scratch/`, so close-out can measure them. All of it lives outside
+helpers make go under `<run directory>/scratch/`, so `plan-finish` can measure them. All of it lives outside
 every repository, so none can reach a commit.
 
 ## 1. Base — once per repository in scope, before the implementer starts
@@ -185,7 +185,7 @@ review: `rows/<row id>/review-<n>.md` PASS.
 
 ## The final review
 
-Before close-out, `row-snapshot.sh diff <plan> run --repo …` is the whole run as one diff. With no run base
+After the last row, `row-snapshot.sh diff <plan> run --repo …` is the whole run as one diff. With no run base
 recorded, it falls back to the merge-base with the remote default branch; say so in the Run log. One fresh
 reviewer in `Mode: run`, briefed on this run's rows, on §3's tiers, with `{checks}` = the plan's
 `## Verification` items no row's Notes record, run now, plus the recorded ones quoted with their row ids —
