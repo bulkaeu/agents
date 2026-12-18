@@ -31,13 +31,15 @@ REWI is a case the skill must satisfy:
 
 ## Push
 
-**Push only when all of this holds**: the PR is open, that pass's review ran (never *review failed*),
-and neither the PR nor its checkout is *stuck* in that pass or an earlier one, as SKILL.md step 3
-defines it. Otherwise push nothing, and report *not pushed* with the reason.
+**Push only when all of this holds**: the PR is open, that pass's review ran, or had nothing of
+this PR to review (never *review failed*), and neither the PR nor its checkout is *stuck* in that
+pass or an earlier one, as SKILL.md step 3 defines it. Otherwise push nothing, and report *not
+pushed* with the reason.
 
-The procedure below runs once per pass. **A "stop and ask" during the step 5 push** is put into the
-step 8 report and stops only that PR: it pushes nothing and gets no pass 2, and the other PRs carry
-on, so no run waits mid-way on an answer. During the step 7 push it stays a stop and ask.
+The procedure below runs once per pass. **A "stop and ask" or "stop and report" during the step 5
+push** is put into the step 8 report and stops only that PR: it pushes nothing and gets no pass 2,
+and the other PRs carry on, so no run waits mid-way on an answer. During the step 7 push it stays a
+stop and ask.
 
 1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5 read.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.
