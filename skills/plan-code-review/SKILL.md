@@ -8,10 +8,10 @@ description: >-
   session fixes every finding at Low or above on its own paths, runs the
   repository's own checks and reviews up to three rounds in all, then fixes the
   Very Lows once. On each PR branch it commits the session's work and fixes under
-  the project's commit rules and pushes them to the PR's own branch, only when the
-  checks pass. It never merges, force-pushes or comments. Use when the user
-  invokes /plan-code-review, or asks to review and fix the session's code and its
-  open pull requests before handing them over.
+  the project's commit rules and pushes them to the PR's own branch after each pass,
+  only when that pass's checks pass, so pass 2 reviews pass 1's fixes. It never
+  merges, force-pushes or comments. Use when the user invokes /plan-code-review,
+  or asks to review and fix the session's code and its open pull requests before handing them over.
 disable-model-invocation: true
 argument-hint: "[optional PR numbers or URLs]"
 ---
@@ -33,13 +33,13 @@ pushing on a PR's branch is in [COMMIT-AND-PUSH.md](COMMIT-AND-PUSH.md).
 - **Review, never let a reviewer write.** `/code-review` runs without `--fix` and without `--comment`.
   `review-pr` runs with the five reviewing aspects, never `simplify`, `all` or no aspects (the default
   is `all`): each can start `code-simplifier`, an agent that edits code.
-- **Invoking this skill is the user's ask to push the session's commits on each PR's branch** —
-  sha-pinned, to that PR's own head branch, only when its checks pass (`COMMIT-AND-PUSH.md`). It is
-  never an ask to merge, force-push, comment on a PR, or reply to a review. That push replaces the
+- **Invoking this skill is the user's ask to push the session's commits on each PR's branch after each
+  pass** — sha-pinned, to that PR's own head branch, only when its checks pass (`COMMIT-AND-PUSH.md`).
+  It is never an ask to merge, force-push, comment on a PR, or reply to a review. That push replaces the
   `@{u}` push procedure and the no-upstream row of [STOPS.md](../plan-shared/STOPS.md) for this push
   only; STOPS.md governs every other gated action, unchanged, and `third-party-skills.md` the plugin.
 - **Never switch a shared checkout's branch.** A PR is reviewed where its branch already lives, or in a
-  new worktree per the project's convention (step 5.1).
+  new worktree per the project's convention (step 5).
 - **Commit by explicit path**: `git add -- <paths>`, then `git commit --only -- <paths>`; never a blanket add.
 - **A failure is never a clean result.** A review that errors or covers less than its scope, a failing
   `gh` or `git` command, a check that cannot run: each is reported as what it is, never as "no findings"
@@ -88,7 +88,7 @@ The target is:
 
 **A round counts only when the review ran over its scope.** An error, or "no changes" while own paths
 are in scope, is retried once, then reported as *review failed* — never as clean. `/code-review` keeps
-`high` and `--max-findings all` for the user's later runs until `--max-findings default`; step 7 says so.
+`high` and `--max-findings all` for the user's later runs until `--max-findings default`; step 8 says so.
 
 ## Step 3 — Fix pass 1's findings
 
@@ -108,7 +108,7 @@ are in scope, is retried once, then reported as *review failed* — never as cle
 ## Step 4 — Resolve the open PRs
 
 - **Arguments given:** the PR numbers or URLs they name, and nothing else. Naming a PR asks for its
-  fixes too: files its commits change (`<pr-paths>`, step 5.3) are own paths for pass 2, bar any dirty
+  fixes too: files its commits change (`<pr-paths>`, step 6) are own paths for pass 2, bar any dirty
   path outside step 1's scope — a peer's; their findings are reported.
 - **Otherwise:** every PR this session opened or pushed to.
 - **Either way, keep a PR only where `gh pr view <n> --json state` succeeds and prints `OPEN`.** Another
@@ -117,18 +117,30 @@ are in scope, is retried once, then reported as *review failed* — never as cle
 - **Unclear** which PRs are the session's → list the candidates and ask.
 - A repo whose bare `gh` resolves elsewhere gets `--repo <owner>/<repo>`, from its remote, on every call.
 
-No open PR → skip to step 7.
+No open PR → skip to step 8.
 
-## Step 5 — Pass 2: review each PR
+## Step 5 — Commit and push pass 1
 
-1. **Find the checkout.** `gh pr view <n> --json headRefName,headRepositoryOwner,headRepository` gives
-   `<branch>`. The worktree already holding it (`git worktree list`); else create one per the project's
-   declared worktree convention in its `AGENTS.md` / `CLAUDE.md`. **None declared → ask.** Own dirty
-   paths for this PR that are not in that checkout → report them; they stay uncommitted.
-2. **Commit first**, per `COMMIT-AND-PUSH.md`: the session's own uncommitted paths (step 1) in that
-   checkout. They were reviewed in pass 1 or are earlier edits on that branch, so pass 2 reviews, and
-   step 6 pushes, a checked state. A checkout stuck in pass 1 commits nothing here.
-3. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`, and
+1. **Find each open PR's checkout**: `gh pr view <n> --json headRefName,headRepositoryOwner,headRepository`
+   gives `<branch>`; the worktree holding it (`git worktree list`), else a new one per the project's
+   declared convention in its `AGENTS.md` / `CLAUDE.md`; **none declared → ask**. Own dirty paths for
+   this PR outside that checkout are reported and stay uncommitted.
+2. **Commit**, per `COMMIT-AND-PUSH.md`, the session's own uncommitted paths (step 1) there, checked in
+   pass 1 or earlier edits on that branch. **A checkout stuck in pass 1 commits and pushes nothing.**
+3. **Push**, per that file, when the PR is open and its checkout is not stuck in pass 1. No new or
+   unpushed session commit (so for a PR named by argument with nothing in step 1's scope) → nothing to
+   push. A failing or rejected push, or a "stop and ask" (no remote names the head `<owner>/<repo>`, or
+   the fetch lists a commit this session did not make) → that PR pushes nothing and gets no pass 2: it
+   would review a stale PR, then push onto a branch it could not push. The reason or question goes
+   into the step 8 report, so no run waits mid-way; the other PRs carry on.
+
+## Step 6 — Pass 2: review each PR
+
+**Pass 2 starts on a PR only once its remote holds pass 1's work** — step 5's `ls-remote` check printed
+pass 1's sha, or there was nothing to push — so `review-pr` sees, locally and on GitHub, the branch with
+pass 1's fixes. Exception: a checkout stuck in pass 1 gets pass 2 too, reported as lacking those fixes.
+
+1. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`, and
    `<base-remote>` is the remote whose URL names the `<owner>/<repo>` `gh` resolved in step 4 (none →
    stop and ask). Then:
 
@@ -139,25 +151,25 @@ No open PR → skip to step 7.
    ```
 
    A failing command, an empty `<merge-base>` or an empty `<pr-paths>` → stop that PR and report it.
-4. **Snapshot the tree** — `git status --porcelain` and `git diff HEAD | git hash-object --stdin`, which
+2. **Snapshot the tree** — `git status --porcelain` and `git diff HEAD | git hash-object --stdin`, which
    changes when an already-dirty file's content does — then **check that the command exists** and run:
 
    ```text
    /pr-review-toolkit:review-pr code tests errors comments types
    ```
 
-5. **Compare the snapshot.** Any difference means the toolkit changed files: list them and ask before
+3. **Compare the snapshot.** Any difference means the toolkit changed files: list them and ask before
    keeping or committing any of them.
-6. **Check the coverage** (*Known gap*, in `reviewer-prompt.md`).
+4. **Check the coverage** (*Known gap*, in `reviewer-prompt.md`).
 
-## Step 6 — Fix pass 2's findings, commit and push
+## Step 7 — Fix pass 2's findings, commit and push
 
 1. **Fix, check, review again** exactly as step 3: Low and above in the loop, three rounds at most, own
    paths only, the repository's own checks after each round, the Very Lows once at the end.
 2. **Commit, then push**, per `COMMIT-AND-PUSH.md`. A PR stuck in pass 2, or whose checkout was stuck
    in pass 1, is committed and pushed nowhere.
 
-## Step 7 — Report
+## Step 8 — Report
 
 One cycle log per pass, per repository or PR:
 
@@ -167,9 +179,10 @@ One cycle log per pass, per repository or PR:
 
 Then, per pass: findings by severity, what was fixed, which reviewer ran — the command, or the reviewer
 helper and why — each check by name with its result (passed, red, or not run and why), and anything
-stuck, dropped or not reviewed with the reason. Per PR: the pushed sha and PR URL, or *not pushed* with
-the reason and the local commits' shas. **Pass 1 fixes on a branch no open PR holds stay
-uncommitted**, listed by path. Say that `/code-review` now keeps `high` and `--max-findings all`.
+stuck, dropped or not reviewed with the reason. Per PR, the URL and both pushes, pass 1's (step 5) and
+pass 2's (step 7): each a sha `ls-remote` confirmed, *nothing to push*, or *not pushed* with the reason,
+any question step 5 deferred and the local commits' shas. **Pass 1 fixes on a branch no open PR holds
+stay uncommitted**, listed by path. Say that `/code-review` now keeps `high` and `--max-findings all`.
 
 ## Hosts without the two commands
 
@@ -181,12 +194,7 @@ Everything after the review is identical on every host.
 
 ## Example
 
-The session edited two files in one repository and pushed one commit to an open PR there.
-
-1. Scope: the two dirty paths plus the commit's. Part committed, part dirty, so pass 1 runs
-   `/code-review high <path> --max-findings all` per own path.
-2. Round 1: one Medium, fixed, checks pass; round 2 is clean. One Very Low, fixed once.
-3. Pass 2, in the worktree holding the PR's branch: the two paths are committed by path, then
-   `review-pr` runs; the snapshot is unchanged, but its summary covers one file, so the helper reviews.
-4. Two Lows fixed and committed by path; checks pass; the fetch shows only this session's commits
-   ahead; the sha is pushed and `git ls-remote` prints it. The report: two cycle logs, the sha, the URL.
+1. Two files edited, one commit pushed to an open PR; part committed, part dirty, so pass 1 runs
+   `/code-review high <path> --max-findings all` per own path. One Medium fixed; round 2 clean.
+2. Step 5 commits both paths in the PR's worktree and pushes; `git ls-remote` prints the sha. Pass 2:
+   a helper reviews the files `review-pr` missed; two Lows fixed and pushed. Report: both shas, the URL.

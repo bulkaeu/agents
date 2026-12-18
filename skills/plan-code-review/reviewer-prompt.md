@@ -18,11 +18,11 @@ on Cursor, Codex or OpenCode. The reply is saved verbatim and feeds the skill's 
 
 The helper is an `Explore` subagent (`explore` on Cursor and OpenCode, the `explorer` agent on Codex)
 on the **strong** tier, its model and effort set explicitly per `CONVENTIONS.md`, *Model tiers*, and
-DISPATCH.md §3. Pass 1 reviews correctness at high depth; pass 2 the five aspects of SKILL.md step 5.
+DISPATCH.md §3. Pass 1 reviews correctness at high depth; pass 2 the five aspects of SKILL.md step 6.
 
 ## Known gap
 
-`review-pr` reviews the unstaged diff (`git diff --name-only`), which after step 5.2's commit holds only
+`review-pr` reviews the unstaged diff (`git diff --name-only`), which after step 5's commit holds only
 a peer's dirty files; its summary names only files with findings, and it skips aspects it judges not to
 apply. So after each run, unless its output shows every requested aspect ran over every file in
 `<pr-paths>`, the controller reviews that PR again through this helper (`{pass}` 2) and says so in the
@@ -49,7 +49,7 @@ any other shape, is *review failed* (SKILL.md step 2): retried once, never count
   `git diff <merge-base> -- <pr-paths>`, which also compares with the working tree, so re-review rounds
   see uncommitted fixes. A peer's dirty file outside the PR stays out; a peer's uncommitted edit to a
   PR file is in the diff, and findings in it are reported, not fixed. `<merge-base>` and `<pr-paths>`
-  are SKILL.md's step 5.3.
+  are SKILL.md's step 6's base resolution.
 - `{paths}` — the files under review, one per line, repository-relative. Pass 1: the session's own
   paths, untracked new files included; for a deleted-path dispatch, only the deleted paths. Pass 2:
   `<pr-paths>`, untracked own paths included.
