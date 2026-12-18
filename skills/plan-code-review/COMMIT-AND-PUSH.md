@@ -1,7 +1,7 @@
 # Commit and push — the session's work on a PR's branch
 
-Read by `plan-code-review` at step 5.2, to commit the session's own uncommitted paths before pass 2,
-and at step 6, to commit pass 2's fixes and push. Everything here runs in the checkout step 5.1 found.
+Read by `plan-code-review` at step 5, to commit and push pass 1's work, and at step 7, to commit and
+push pass 2's fixes. Everything here runs in the checkout step 5 found.
 
 ## Following the project's own rules
 
@@ -22,8 +22,8 @@ REWI is a case the skill must satisfy:
 ## Commit
 
 - **By explicit path, under the subject rule**: `git add -- <paths>`, then
-  `git commit --only -- <paths>`, `<paths>` being own paths only — at step 5.2 the session's own
-  uncommitted ones, at step 6 those pass 2's fixes changed.
+  `git commit --only -- <paths>`, `<paths>` being own paths only — at step 5 the session's own
+  uncommitted ones, at step 7 those pass 2's fixes changed.
 - **No changed own path → no commit.** `--only` with no path is an error, not an empty commit.
 - **A hook that rejects the commit** is fixed like a failing check; never `--no-verify`.
 - **A ticket key the rule needs** that the PR's branch and title do not give → resolve it through the
@@ -31,11 +31,17 @@ REWI is a case the skill must satisfy:
 
 ## Push
 
-**Push only when all of this holds**: the PR is open, pass 2's review ran (never *review failed*), and
-neither the PR nor its checkout is *stuck*, as SKILL.md step 3 defines it. Otherwise push nothing,
-and report *not pushed* with the reason.
+**Push only when all of this holds**: the PR is open, that pass's review ran, or had nothing of
+this PR to review (never *review failed*), and neither the PR nor its checkout is *stuck* in that
+pass or an earlier one, as SKILL.md step 3 defines it. Otherwise push nothing, and report *not
+pushed* with the reason.
 
-1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5.1 read.
+The procedure below runs once per pass. **A "stop and ask" or "stop and report" during the step 5
+push** is put into the step 8 report and stops only that PR: it pushes nothing and gets no pass 2,
+and the other PRs carry on, so no run waits mid-way on an answer. During the step 7 push it stays a
+stop and ask.
+
+1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5 read.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.
 2. **Fetch and compare**, `<sha>` being the full `git rev-parse` of the session's last commit on
    `<branch>`, never the short form `--oneline` prints:
