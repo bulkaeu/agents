@@ -37,9 +37,9 @@ pass or an earlier one, as SKILL.md step 3 defines it. Otherwise push nothing, a
 pushed* with the reason.
 
 The procedure below runs once per pass. **A "stop and ask" or "stop and report" during the step 5
-push** is put into the step 8 report and stops only that PR: it pushes nothing and gets no pass 2,
-and the other PRs carry on, so no run waits mid-way on an answer. During the step 7 push it stays a
-stop and ask.
+push** is put into the step 8 report and stops only that PR: it gets no pass 2, and the other PRs
+carry on, so the push never waits mid-way on an answer. During the step 7 push it stays a stop and
+ask.
 
 1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5 read.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.

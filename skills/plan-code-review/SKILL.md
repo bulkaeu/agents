@@ -34,7 +34,7 @@ pushing on a PR's branch is in [COMMIT-AND-PUSH.md](COMMIT-AND-PUSH.md).
   `review-pr` runs with the five reviewing aspects, never `simplify`, `all` or no aspects (the default
   is `all`): each can start `code-simplifier`, an agent that edits code.
 - **Invoking this skill is the user's ask to push the session's commits on each PR's branch after each
-  pass** — sha-pinned, to that PR's own head branch, only when its checks pass (`COMMIT-AND-PUSH.md`).
+  pass** — sha-pinned, to that PR's own head branch, only when that pass's checks pass (`COMMIT-AND-PUSH.md`).
   It is never an ask to merge, force-push, comment on a PR, or reply to a review. That push replaces the
   `@{u}` push procedure and the no-upstream row of [STOPS.md](../plan-shared/STOPS.md) for this push
   only; STOPS.md governs every other gated action, unchanged, and `third-party-skills.md` the plugin.
@@ -128,17 +128,17 @@ No open PR → skip to step 8.
 2. **Commit**, per `COMMIT-AND-PUSH.md`, the session's own uncommitted paths (step 1) there, checked in
    pass 1 or earlier edits on that branch. **A checkout stuck in pass 1 commits and pushes nothing.**
 3. **Push**, per that file, when the PR is open and its checkout is not stuck in pass 1. No new or
-   unpushed session commit (so for a PR named by argument with nothing in step 1's scope) → nothing to
-   push. A failing or rejected push, or a "stop and ask" (no remote names the head `<owner>/<repo>`, or
-   the fetch lists a commit this session did not make) → that PR pushes nothing and gets no pass 2: it
-   would review a stale PR, then push onto a branch it could not push. The reason or question goes
-   into the step 8 report, so no run waits mid-way; the other PRs carry on.
+   unpushed session commit → nothing to push, but `git ls-remote` must still print local `HEAD`; a
+   peer's newer push is a stop. Any stop in that file's push — a failing fetch, a rejected push, an
+   `ls-remote` mismatch (the sent sha reported unconfirmed), a stop and ask → that PR gets no pass 2,
+   which would review a stale PR. The reason or question goes into the step 8 report, so the push
+   never waits mid-way; the other PRs carry on.
 
 ## Step 6 — Pass 2: review each PR
 
-**Pass 2 starts on a PR only once its remote holds pass 1's work** — step 5's `ls-remote` check printed
-pass 1's sha, or there was nothing to push — so `review-pr` sees, locally and on GitHub, the branch with
-pass 1's fixes. Exception: a checkout stuck in pass 1 gets pass 2 too, reported as lacking those fixes.
+**Pass 2 starts on a PR only once its remote holds pass 1's work** — step 5's `ls-remote` printed pass
+1's sha, or local `HEAD` when nothing was pushed — so `review-pr` sees one branch locally and on GitHub.
+Exception: a checkout stuck in pass 1 gets pass 2 too, reported as lacking those fixes.
 
 1. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`, and
    `<base-remote>` is the remote whose URL names the `<owner>/<repo>` `gh` resolved in step 4 (none →
