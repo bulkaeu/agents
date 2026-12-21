@@ -37,9 +37,9 @@ pass or an earlier one, as SKILL.md step 3 defines it. Otherwise push nothing, a
 pushed* with the reason.
 
 The procedure below runs once per pass. **A "stop and ask" or "stop and report" during the step 5
-push** is put into the step 8 report and stops only that PR: it pushes nothing and gets no pass 2,
-and the other PRs carry on, so no run waits mid-way on an answer. During the step 7 push it stays a
-stop and ask.
+push** is put into the step 8 report and stops only that PR: it gets no pass 2, and the other PRs
+carry on, so the push never waits mid-way on an answer. During the step 7 push it stays a stop and
+ask.
 
 1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5 read.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.
@@ -53,9 +53,12 @@ stop and ask.
 
    A failing command → stop and report. Every commit listed must be one this session made. **Any other
    → stop and ask; push nothing.** None listed, or no session commit on that branch → nothing to push;
-   the report says so.
+   the report says so. **At step 5, nothing to push still compares GitHub with the checkout**: the
+   first field `git ls-remote <remote> refs/heads/<branch>` prints must equal `git rev-parse HEAD`.
+   Any other value → stop and report *remote differs*, with both shas.
 3. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`, the sha pasted in as
    literal text. Never a shell variable: an empty one turns the push into `:<branch>`, a delete. Never
    force, merge or comment. **A rejected push → stop and report**; never pull, rebase or retry.
 4. **Verify**: the first field `git ls-remote <remote> refs/heads/<branch>` prints (before the tab)
-   equals `<sha>`. Anything else → stop and report.
+   equals `<sha>`. Anything else → stop and report *pushed, unconfirmed*, with both shas. At step 5,
+   `git rev-parse HEAD` must equal `<sha>` too; otherwise stop and report *remote differs*.
