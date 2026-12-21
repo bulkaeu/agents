@@ -128,16 +128,16 @@ No open PR → skip to step 8.
 2. **Commit**, per `COMMIT-AND-PUSH.md`, the session's own uncommitted paths (step 1) there, checked in
    pass 1 or earlier edits on that branch. **A checkout stuck in pass 1 commits and pushes nothing.**
 3. **Push**, per that file, when the PR is open and its checkout is not stuck in pass 1. No new or
-   unpushed session commit → nothing to push, but `git ls-remote` must still print local `HEAD`; a
-   peer's newer push is a stop. Any stop in that file's push — a failing fetch, a rejected push, an
-   `ls-remote` mismatch (the sent sha reported unconfirmed), a stop and ask → that PR gets no pass 2,
-   which would review a stale PR. The reason or question goes into the step 8 report, so the push
-   never waits mid-way; the other PRs carry on.
+   unpushed session commit → nothing to push; where the session committed on that branch,
+   `git ls-remote <remote> refs/heads/<branch>` must still print local `HEAD`, as a peer's newer push
+   is a stop. Any stop in that file's push — a failing fetch, a rejected push, an `ls-remote` mismatch,
+   a stop and ask → that PR gets no pass 2, which would review a stale PR. The reason or question goes
+   into the step 8 report, so the push never waits mid-way; the other PRs carry on.
 
 ## Step 6 — Pass 2: review each PR
 
 **Pass 2 starts on a PR only once its remote holds pass 1's work** — step 5's `ls-remote` printed pass
-1's sha, or local `HEAD` when nothing was pushed — so `review-pr` sees one branch locally and on GitHub.
+1's sha, or there was nothing to push (local `HEAD` confirmed where it checked) — so pass 2 is current.
 Exception: a checkout stuck in pass 1 gets pass 2 too, reported as lacking those fixes.
 
 1. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`, and
