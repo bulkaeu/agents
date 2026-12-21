@@ -53,9 +53,12 @@ ask.
 
    A failing command → stop and report. Every commit listed must be one this session made. **Any other
    → stop and ask; push nothing.** None listed, or no session commit on that branch → nothing to push;
-   the report says so.
+   the report says so. **At step 5, nothing to push still compares GitHub with the checkout**: the
+   first field `git ls-remote <remote> refs/heads/<branch>` prints must equal `git rev-parse HEAD`.
+   Any other value → stop and report *remote differs*, with both shas.
 3. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`, the sha pasted in as
    literal text. Never a shell variable: an empty one turns the push into `:<branch>`, a delete. Never
    force, merge or comment. **A rejected push → stop and report**; never pull, rebase or retry.
 4. **Verify**: the first field `git ls-remote <remote> refs/heads/<branch>` prints (before the tab)
-   equals `<sha>`. Anything else → stop and report.
+   equals `<sha>`. Anything else → stop and report *pushed, unconfirmed*, with both shas. At step 5,
+   `git rev-parse HEAD` must equal `<sha>` too; otherwise stop and report *remote differs*.

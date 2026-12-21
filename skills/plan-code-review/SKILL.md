@@ -127,18 +127,17 @@ No open PR → skip to step 8.
    this PR outside that checkout are reported and stay uncommitted.
 2. **Commit**, per `COMMIT-AND-PUSH.md`, the session's own uncommitted paths (step 1) there, checked in
    pass 1 or earlier edits on that branch. **A checkout stuck in pass 1 commits and pushes nothing.**
-3. **Push**, per that file, when the PR is open and its checkout is not stuck in pass 1. No new or
-   unpushed session commit → nothing to push; where the session committed on that branch,
-   `git ls-remote <remote> refs/heads/<branch>` must still print local `HEAD`, as a peer's newer push
-   is a stop. Any stop in that file's push — a failing fetch, a rejected push, an `ls-remote` mismatch,
-   a stop and ask → that PR gets no pass 2, which would review a stale PR. The reason or question goes
-   into the step 8 report, so the push never waits mid-way; the other PRs carry on.
+3. **Push**, per that file, when the PR is open and its checkout is not stuck in pass 1; with nothing
+   to push, that file's step 2 still compares GitHub with local `HEAD`. Any stop in its push steps — a
+   failing fetch, *remote differs*, a rejected push, *pushed, unconfirmed*, a stop and ask → no pass 2
+   for that PR: it would review a branch GitHub does not hold. The reason or question goes into the
+   step 8 report, so the run does not wait on an answer at this push; the other PRs carry on.
 
 ## Step 6 — Pass 2: review each PR
 
 **Pass 2 starts on a PR only once its remote holds pass 1's work** — step 5's `ls-remote` printed pass
-1's sha, or there was nothing to push (local `HEAD` confirmed where it checked) — so pass 2 is current.
-Exception: a checkout stuck in pass 1 gets pass 2 too, reported as lacking those fixes.
+1's sha or, with nothing to push, local `HEAD`. Exception: a checkout stuck in pass 1 gets pass 2 too,
+reported as lacking those fixes.
 
 1. **Resolve the base, never the local branch**: `gh pr view <n> --json baseRefName` gives `<base>`, and
    `<base-remote>` is the remote whose URL names the `<owner>/<repo>` `gh` resolved in step 4 (none →
@@ -180,8 +179,9 @@ One cycle log per pass, per repository or PR:
 Then, per pass: findings by severity, what was fixed, which reviewer ran — the command, or the reviewer
 helper and why — each check by name with its result (passed, red, or not run and why), and anything
 stuck, dropped or not reviewed with the reason. Per PR, the URL and both pushes, pass 1's (step 5) and
-pass 2's (step 7): each a sha `ls-remote` confirmed, *nothing to push*, or *not pushed* with the reason,
-any question step 5 deferred and the local commits' shas. **Pass 1 fixes on a branch no open PR holds
+pass 2's (step 7): each a sha `ls-remote` confirmed, *pushed, unconfirmed* with both shas, *nothing to
+push*, *remote differs* with both shas, or *not pushed* with the reason; any
+question step 5 deferred and the local commits' shas. **Pass 1 fixes on a branch no open PR holds
 stay uncommitted**, listed by path. Say that `/code-review` now keeps `high` and `--max-findings all`.
 
 ## Hosts without the two commands
