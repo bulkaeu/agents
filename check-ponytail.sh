@@ -15,6 +15,7 @@
 #       SubagentStart, which it deliberately leaves unwired so helper agents get no ponytail
 #   P3  mode tracker still gates on ^[/@$]ponytail; deactivation still matches exactly
 #   P5  vendor/ponytail/UPSTREAM exists and names a 40-hex sha
+#   P6  every relative require() in the vendored hooks and scripts resolves to a vendored file
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -75,6 +76,23 @@ if [[ ! -f "$V/UPSTREAM" ]]; then
 elif ! grep -qE '^sha: [0-9a-f]{40}$' "$V/UPSTREAM"; then
   fail P5 "vendor/ponytail/UPSTREAM has no 'sha: <40-hex>' line"
 fi
+
+# --- P6: relative requires resolve --------------------------------------------------
+# update-ponytail.sh copies an allowlist, so a file upstream starts requiring can be left
+# out; band-import.js runs detached with no output, so that failure would be silent.
+checks=$((checks + 1))
+missing="$(node -e '
+  const fs = require("fs"), path = require("path");
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
+  for (const f of process.argv.slice(1).filter(d => fs.existsSync(d)).flatMap(walk))
+    for (const m of fs.readFileSync(f, "utf8").matchAll(/require\(\s*["\x27](\.\.?\/[^"\x27]+)["\x27]\s*\)/g))
+      try { require.resolve(path.resolve(path.dirname(f), m[1])); }
+      catch (e) { console.log(path.basename(f) + " requires " + m[1]); }
+' "$V/hooks" "$V/scripts" 2>&1)" || missing="${missing:-<node failed>}"
+while IFS= read -r line; do
+  [[ -n "$line" ]] && fail P6 "$line, which is not vendored"
+done <<< "$missing"
 
 if (( failed > 0 )); then exit 1; fi
 echo "ok — $checks checks"

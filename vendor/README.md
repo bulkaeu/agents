@@ -341,7 +341,7 @@ while the frontmatter name is `vercel-react-best-practices`. No rule of ours mod
 `vendor/ponytail/` is described in the repo's own `README.md`, under "Vendored: ponytail" — its
 hooks, its subagent matcher, its upgrade order and its three helper scripts. It is kept there rather
 than duplicated here so that each vendored set is described in exactly one place. Note that it is
-the only vendored source with hooks. `install.sh` does not treat it specially: its six skills are
+the only vendored source with hooks. `install.sh` does not treat it specially: its seven skills are
 linked by the same `vendor/*/skills/*/` loop as every other set, and `check-vendor.sh`'s name sweep
 includes it like any other `vendor/*/` with a `skills/`. `check-ponytail.sh` adds the checks that
 are specific to it — its hook events, its mode tracker, its subagent matcher, its pinned sha —
