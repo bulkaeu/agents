@@ -110,9 +110,9 @@ and the model sees `model` as required (OpenCode's own schema says never to set 
 both into `~/.config/opencode/plugins/`, so what OpenCode runs is whatever this checkout has — and
 the rest is in [`CONVENTIONS.md` § On OpenCode](skills/plan-shared/CONVENTIONS.md#on-opencode).
 
-Twenty-one vendored third-party skills are linked beside these and are not listed above;
+Twenty-two vendored third-party skills are linked beside these and are not listed above;
 [`vendor/README.md`](vendor/README.md) is the catalogue for the fifteen in the skills-only sets, and
-ponytail's six have their own section. See Vendored skills.
+ponytail's seven have their own section. See Vendored skills.
 
 ## Rules
 
@@ -136,7 +136,7 @@ short and each one owns exactly one thing.
 
 ## Vendored skills
 
-`vendor/` holds eight pinned copies of other people's skill sets — 21 skills in all. Each set's
+`vendor/` holds eight pinned copies of other people's skill sets — 22 skills in all. Each set's
 `vendor/<name>/UPSTREAM` records the upstream repo, the ref asked for and the resolved 40-hex sha;
 that sha identifies the tree exactly (check it out upstream to see what was vendored), but
 `update-vendor.sh <name> [<ref>]` takes a branch or tag, never a sha — three sets record
@@ -154,7 +154,7 @@ those dispatches fail at runtime (the catalogue has the detail). Ponytail's hook
 that is wired, explicitly, by `wire-ponytail-hooks.sh`. `install.sh` links each
 `vendor/*/skills/<dir>` into the same three places as `skills/*`, by **directory** name.
 
-- `vendor/ponytail/` — 6 skills **and hooks**, the only set with any; it has its own scripts and
+- `vendor/ponytail/` — 7 skills **and hooks**, the only set with any; it has its own scripts and
   its own section below.
 - Seven skills-only sets, 15 skills: getsentry (4), hashicorp (4), trailofbits (3), anthropics (1),
   playwright-cli (1), supabase (1), vercel (1).
@@ -180,14 +180,19 @@ the same exit codes: 0 updated and checks passed, 1 a structural check or the cl
 ## Vendored: ponytail
 
 `vendor/ponytail/` is a pinned copy of the upstream
-[ponytail](https://github.com/DietrichGebert/ponytail) hooks and six skills, and the hooks are why
+[ponytail](https://github.com/DietrichGebert/ponytail) hooks and seven skills, and the hooks are why
 it has its own scripts rather than going through `update-vendor.sh`. A plugin plus these hooks would
 inject the ruleset twice: **never install the marketplace plugin.**
+
+`ponytail-task-to-pr` (new in v5.4.0) pushes a branch, opens a pull request and posts reviews on
+GitHub. It sets `disable-model-invocation: true` itself, so Claude Code needs no `skillOverrides`
+entry for it. Once it is invoked, `rules/third-party-skills.md` still binds it: its worktree, push
+and PR steps follow the rules here, not its own defaults.
 
 | Command | What it does |
 | --- | --- |
 | `bash update-ponytail.sh [<ref>]` | Copies an allow-listed set of files from the newest upstream `v*` tag (or `<ref>`) into `vendor/ponytail/`, rewrites `UPSTREAM`, then runs three checks — `check-ponytail.sh`, `check-vendor.sh` and `sanitize-check.sh`. Never commits. Exit 0 ok, 1 a structural check or the copy failed, 2 refused or bad usage, 3 only `sanitize-check.sh` failed |
-| `bash check-ponytail.sh [--root <dir>]` | Read-only conflict checks P1, P2, P3 and P5, ponytail-specific: its skills' names against ours, hook events, the mode tracker's gate, a pinned sha. It compares ponytail against `skills/*` only — `check-vendor.sh` is the script that sees every set, so that is what catches a collision between ponytail and another vendored set, or with a name Claude Code ships |
+| `bash check-ponytail.sh [--root <dir>]` | Read-only conflict checks P1, P2, P3, P5 and P6, ponytail-specific: its skills' names against ours, hook events, the mode tracker's gate, a pinned sha, and that every file a vendored hook requires was copied. It compares ponytail against `skills/*` only — `check-vendor.sh` is the script that sees every set, so that is what catches a collision between ponytail and another vendored set, or with a name Claude Code ships |
 | `bash wire-ponytail-hooks.sh [--dry-run \| --uninstall]` | Adds (or refreshes) ponytail's entries in the Claude Code, Cursor and Codex hook files, leaving every other entry alone. Each target is copied to `<file>.bak-ponytail-<YYYYMMDD>` before its first write |
 
 **Subagents.** Helper agents get no ponytail on any host: `wire-ponytail-hooks.sh` wires no

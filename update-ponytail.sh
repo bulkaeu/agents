@@ -107,6 +107,14 @@ for f in "$SRC"/hooks/*.js; do
 done
 (( n > 0 )) || { echo "upstream has no hooks/*.js" >&2; exit 1; }
 
+# band-import.js requires ./band/ledger since v5.4.0. Only the .js: the band UI itself
+# (.ts, .tsx, .mjs) is a plugin feature and stays out. check-ponytail.sh P6 catches a miss.
+for f in "$SRC"/hooks/band/*.js; do
+  [[ -f "$f" ]] || continue
+  mkdir -p "$DEST/hooks/band"
+  cp -p "$f" "$DEST/hooks/band/"
+done
+
 n=0
 for f in "$SRC"/skills/ponytail*/SKILL.md; do
   [[ -f "$f" ]] || continue

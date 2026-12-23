@@ -14,11 +14,13 @@ encode("utf-8")
 decode("latin-1"
 encode("utf-16")
 , 'utf-8')
+new TextDecoder('utf-8', { fatal: true })
 encoding: 'utf-8'
 charset=utf-8'
 <meta charset="utf-8">
 # encodings, in prose
 not UTF-8
+JSON object encoded in UTF-8.
 invalid UTF-8
 as UTF-8, refusing
 UTF-8 by RFC 8259
