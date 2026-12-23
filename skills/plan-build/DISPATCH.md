@@ -93,8 +93,8 @@ stalled fix loop still step it up, and the implementer still steps up. A row car
 Take the text below the `---` line of the prompt file and replace its placeholders with paths, or
 with `none`. Add nothing: no hints, no expected answers, no pre-judged findings.
 
-- [implementer-prompt.md](implementer-prompt.md) — `{brief}`, `{findings}`, `{out}` (the reply's path).
-- [reviewer-prompt.md](reviewer-prompt.md) — `{brief}`, `{diff}`, `{report}`, `{findings}`, `{checks}`.
+- `implementer-prompt.md` — `{brief}`, `{findings}`, `{out}` (the reply's path), `{fit}`.
+- `reviewer-prompt.md` — `{brief}`, `{diff}`, `{report}`, `{findings}`, `{checks}`, `{fit}`.
 
 ## 5. Statuses
 
@@ -147,12 +147,11 @@ or an own path beyond the brief's scope is handled as in `EXECUTION.md`; a faile
 finding for the next round, and with round 3 spent the row parks on it. The closing pass is not a round.
 **Nothing is logged as deferred.**
 
-A defect the controller confirms itself while reading the diff (`RULES.md` rule 9) is an **open
-finding**, handled exactly like a reviewer's CONFIRMED one: the controller records it with its
-evidence in the row's findings file, it goes to a fresh implementer in the next fix round, and only
-a fresh reviewer in `rereview` mode can report it ADDRESSED. **The controller never closes a finding
-itself**, bar §8's wording ruling — confirming one only opens it; §8's override of the step's wording
-applies to it the same way. Independence stays in the *finding* of defects and in the *closing* of them.
+A defect the controller confirms itself while reading the diff (`RULES.md` rule 9) is an **open finding**,
+handled exactly like a reviewer's CONFIRMED one: the controller records it with its evidence in the row's
+findings file, it goes to a fresh implementer in the next fix round, and only a fresh reviewer in `rereview`
+mode can report it ADDRESSED. **The controller never closes a finding itself**, bar §8's wording ruling —
+confirming one only opens it; §8's override of the step's wording applies to it the same way.
 
 Each round: a fresh implementer with `{findings}` = the latest review file; a new diff from the **original**
 base, so the whole row is shown with its fixes in; a fresh `checks-<n>.txt`, run as in §6; a fresh reviewer,
@@ -173,6 +172,7 @@ and write it into the next fix brief and the re-review brief, so neither the imp
 reviewer treats the departure as a spec failure. Rule 8 forbids narrowing a step to make it pass; a
 ruling that raises the bar is its opposite. One that lowers the bar is not a ruling: park the row.
 A Low or Very Low whose only fix departs from the wording is closed by a ruling that keeps the wording.
+A project-fit finding is the exception, per `PROJECT-FIT.md`, *Fixing*.
 
 ## 9. Record
 

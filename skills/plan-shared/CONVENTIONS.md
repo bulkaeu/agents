@@ -119,7 +119,7 @@ One scale for every review in the family — plan review, row review, final revi
 
 A defect that breaks a done-state, a rule the brief or plan quotes, or the main user path is at
 least Medium, however small the fix.
-When unsure between Low and Medium, choose Medium and say what would make it Low.
+**Medium is not the default**: grade by what ships if unfixed; of two levels that fit, take the lower.
 
 In every skill: Low and above are fixed in its loop, Very Low once after the last review; none is deferred.
 
@@ -185,9 +185,9 @@ The skills name Claude Code mechanisms. On Codex, read each one as follows:
 - **`bypassPermissions`:** the ban carries over. On Codex it is a ban on
   `--dangerously-bypass-approvals-and-sandbox`, `approval_policy = "never"` and
   `danger-full-access` — a skill never switches any of them on.
-- **Run directory:** `workspace-write` cannot write `~/.claude/plan-runs/`. Set `ROW_SNAPSHOT_HOME`
-  to a writable temp dir outside every repository's tracked tree; every file the skills put in "the
-  run directory", plan-review's saved reviews included, goes under it: `row-snapshot.sh dir` reads it.
+- **Run directory:** Codex cannot write `~/.claude/plan-runs/`. Set `ROW_SNAPSHOT_HOME` to a directory that
+  survives a restart, never under `/tmp` or `$TMPDIR`: `.plan-runs` in the workspace root if outside any
+  repo's tracked tree, else one the user names. If it cannot be created, stop and ask; never use a temp one.
 - **Progress nag:** Codex has no Stop hook, so nothing nags about open rows. The executor's own
   table updates, at every boundary, are the only guard.
 

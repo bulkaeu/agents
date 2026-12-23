@@ -113,15 +113,23 @@ missing. Then record each spot-check as:
 
 Exactly five levels — the family's one scale (`CONVENTIONS.md`, *Severity scale*):
 
-- **Critical** — would cause data loss, a security breach, or an outage if followed.
-- **High** — a major gap or wrong approach likely to make the implementation fail.
-- **Medium** — an important missing detail, unclear ownership, or a risky omission.
-- **Low** — should be fixed for clarity or maintainability.
-- **Very Low** — a nit, optional polish, or a safe-by-design tradeoff.
+- **Critical** — would cause data loss, a security breach, or an outage if followed. Example: a step
+  that drops the old table before its data is copied.
+- **High** — a major gap or wrong approach likely to make the implementation fail. Example: the
+  plan extends a module that an earlier step removes.
+- **Medium** — an important missing detail, unclear ownership, or a risky omission. Example: a
+  new setting is added, and no step says what its default is.
+- **Low** — should be fixed for clarity or maintainability. Example: a term used throughout
+  is explained only in the last section.
+- **Very Low** — a nit, optional polish, or a safe-by-design tradeoff. Example: a cited line
+  number is off by one, and the step quotes the right line beside it.
 
 A defect that breaks a done-state, a rule the brief or plan quotes, or the main user path is at
 least Medium, however small the fix.
-When unsure between Low and Medium, choose Medium and say what would make it Low.
+
+**Medium is not the default.** Grade by what happens if the finding ships, not by how sure you are:
+the CONFIRMED or UNVERIFIED label carries certainty. When two levels both fit, take the lower and
+say what would raise it.
 
 ## Do not flag
 

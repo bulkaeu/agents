@@ -128,7 +128,12 @@ in the file, so it survives a context summary. It holds:
   reviewer's tier and reason (`DISPATCH.md` §3) — also the step-up's line, so a tier change in a fix
   loop shows: `<row id> · review-<n>.md — reviewer on the strongest tier: fix round 3, which
   review: default does not cancel`;
-- the final review's file and verdict.
+- the final review's file and verdict;
+- right after that, one line of totals, so reviews can still be counted once the run directory is gone:
+  `review totals: rows <n> · failed first <n> · findings <C>/<H>/<M>/<L>/<VL> · rereviews <n> · final <n>`.
+  `rows` is the rows that got a review; `failed first`, those whose first review was a FAIL; `findings`,
+  those of all row reviews and re-reviews, Critical to Very Low; `rereviews`, the row re-reviews;
+  `final`, the whole-run review's findings.
 
 Old `✅` rows without a `review:` token are not drift: they predate this loop. Nor is an old
 `deferred ·` finding line owed work: a finding is now fixed or ruled on in its own row (`DISPATCH.md` §7).
