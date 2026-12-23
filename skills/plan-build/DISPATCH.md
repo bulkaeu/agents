@@ -187,13 +187,13 @@ review: `rows/<row id>/review-<n>.md` PASS.
 
 After the last row, `row-snapshot.sh diff <plan> run --repo …` is the whole run as one diff. With no run base
 recorded, it falls back to the merge-base with the remote default branch; say so in the Run log. One fresh
-reviewer in `Mode: run`, briefed on this run's rows, on §3's tiers, with `{checks}` = the plan's
-`## Verification` items no row's Notes record, run now, plus the recorded ones quoted with their row ids —
-a stage-time check is not re-run, as its fixtures may be gone by design (`plan-finish`, area 3).
-All its findings go to **one** fix subagent, then one re-review, both on §3's tiers; no second wave. When
-every finding was Very Low there is no re-review: the controller re-runs the checks as in §7's closing
-pass, and a check that fails is an open Medium, parked as below.
-Record `base <plan> final-fix --repo …` before dispatching it; its diff and `paths-<n>.txt` are
+reviewer in `Mode: run`, briefed on this run's rows, naming which had a review of their own and which had none
+(inline or `same-agent`), on §3's tiers, with `{checks}` = the plan's `## Verification` items no row's Notes
+record, run now, plus the recorded ones quoted with their row ids — a stage-time check is not re-run, as its
+fixtures may be gone by design (`plan-finish`, area 3). All its findings go to **one** fix subagent, then one
+re-review, both on §3's tiers; no second wave. When every finding was Very Low there is no re-review: the
+controller re-runs the checks as in §7's closing pass, and a check that fails is an open Medium, parked as
+below. Record `base <plan> final-fix --repo …` before dispatching it; its diff and `paths-<n>.txt` are
 `diff <plan> final-fix`. Its **Changed**, as an implementer's, is its own paths: a foreign path in that
 diff stops the run as for a row (`EXECUTION.md`). Its commit names only its own paths, logged
 `inline final-fix: <paths>` so `plan-finish` claims them. One at Low or above still open is parked for
