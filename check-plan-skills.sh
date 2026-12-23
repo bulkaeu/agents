@@ -80,7 +80,7 @@ for s in "${SKILLS[@]}"; do
   case "$s" in
     plan-add) want='argument-hint: "<what to add> [optional plan path]"' ;;
     plan-build) want='argument-hint: "[optional plan path] [--dry-run]"' ;;
-    plan-code-review) want='argument-hint: "[optional PR numbers or URLs]"' ;;
+    plan-code-review) want='argument-hint: "[again] [optional PR numbers or URLs]"' ;;
     *) want='argument-hint: "[optional plan path]"' ;;
   esac
   frontmatter "$f" | grep -qxF "$want" || fail K2 "$f:1" "argument-hint changed; want $want"
@@ -202,9 +202,9 @@ placeholders() { # <file> <allowed, space-separated>
     [[ "$allowed" == *" $p "* ]] || echo "FAIL [K12] $f:$n — placeholder {$p} is not in this prompt's set ($2)"
   done
 }
-placeholders skills/plan-build/implementer-prompt.md "brief findings out" | record
-placeholders skills/plan-build/reviewer-prompt.md "brief diff report findings checks" | record
-placeholders skills/plan-code-review/reviewer-prompt.md "pass repo diff paths" | record
+placeholders skills/plan-build/implementer-prompt.md "brief findings out fit" | record
+placeholders skills/plan-build/reviewer-prompt.md "brief diff report findings checks fit" | record
+placeholders skills/plan-code-review/reviewer-prompt.md "pass repo diff paths fit security findings" | record
 placeholders skills/plan-review/reviewer-prompt.md "plan checklist run_dir" | record
 
 # K13 — the executing skill keeps its standing orders near the top, where a re-read after a
@@ -255,7 +255,6 @@ for pair in 'plan-build/EXECUTION.md|foreign path' \
   "plan-shared/STOPS.md|upstream branch's name equals the local branch's" \
   'plan-shared/STOPS.md|<sha>:<branch>' \
   'plan-review/SKILL.md|print the diff and wait' \
-  'plan-code-review/SKILL.md|review-pr code tests errors comments types' \
   'plan-code-review/SKILL.md|without `--fix` and without `--comment`' \
   'plan-code-review/SKILL.md|git commit --only -- <paths>' \
   'plan-code-review/COMMIT-AND-PUSH.md|git push <remote> <sha>:<branch>' \
@@ -264,7 +263,21 @@ for pair in 'plan-build/EXECUTION.md|foreign path' \
   'plan-code-review/COMMIT-AND-PUSH.md|Any other' \
   'verify-changes/SKILL.md|## Resolve staging set' \
   'plan-shared/CONVENTIONS.md|## Severity scale' \
-  'plan-shared/CONVENTIONS.md|## Model tiers'; do
+  'plan-shared/CONVENTIONS.md|## Model tiers' \
+  'plan-build/implementer-prompt.md|{fit}' \
+  'plan-build/reviewer-prompt.md|{fit}' \
+  'plan-code-review/reviewer-prompt.md|{fit}' \
+  'plan-code-review/reviewer-prompt.md|{security}' \
+  'plan-code-review/SKILL.md|code-simplifier' \
+  'plan-code-review/SKILL.md|--include-nits' \
+  'plan-code-review/SKILL.md|PROJECT-FIT.md' \
+  'plan-code-review/SKILL.md|SECURITY-REVIEW.md' \
+  'plan-code-review/SKILL.md|plan-code-review.clean' \
+  'plan-build/reviewer-prompt.md|Medium is not the default' \
+  'plan-code-review/reviewer-prompt.md|Medium is not the default' \
+  'plan-review/reviewer-prompt.md|Medium is not the default' \
+  'plan-shared/CONVENTIONS.md|Medium is not the default' \
+  'plan-build/EXECUTION.md|review totals:'; do
   f="skills/${pair%%|*}"; phrase="${pair#*|}"
   grep -qF -- "$phrase" "$f" 2>/dev/null || fail K18 "$f:1" "missing phrase '$phrase'"
 done

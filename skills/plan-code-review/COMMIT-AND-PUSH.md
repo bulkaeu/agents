@@ -1,7 +1,7 @@
 # Commit and push — the session's work on a PR's branch
 
-Read by `plan-code-review` at step 5, to commit and push pass 1's work, and at step 7, to commit and
-push pass 2's fixes. Everything here runs in the checkout step 5 found.
+Read once by `plan-code-review`, at step 7, to commit the session's work and the fixes together and push
+them once. Everything here runs in a PR checkout, as SKILL.md step 2 defines it.
 
 ## Following the project's own rules
 
@@ -22,8 +22,10 @@ REWI is a case the skill must satisfy:
 ## Commit
 
 - **By explicit path, under the subject rule**: `git add -- <paths>`, then
-  `git commit --only -- <paths>`, `<paths>` being own paths only — at step 5 the session's own
-  uncommitted ones, at step 7 those pass 2's fixes changed.
+  `git commit --only -- <paths>`, `<paths>` being own paths only: the session's own uncommitted ones
+  and those the fixes changed. A *stuck* checkout (below) gets no commit.
+- **The subject says what the commit changes**, for a reader who never saw the review. It names
+  never a review pass, round or finding number.
 - **No changed own path → no commit.** `--only` with no path is an error, not an empty commit.
 - **A hook that rejects the commit** is fixed like a failing check; never `--no-verify`.
 - **A ticket key the rule needs** that the PR's branch and title do not give → resolve it through the
@@ -31,17 +33,15 @@ REWI is a case the skill must satisfy:
 
 ## Push
 
-**Push only when all of this holds**: the PR is open, that pass's review ran, or had nothing of
-this PR to review (never *review failed*), and neither the PR nor its checkout is *stuck* in that
-pass or an earlier one, as SKILL.md step 3 defines it. Otherwise push nothing, and report *not
-pushed* with the reason.
+**Push only from a PR checkout that was reviewed and is not *stuck***, as SKILL.md step 6 defines it:
+round 1 gave at least one usable review, and the last check run left no check red or *not run*.
+Otherwise push nothing, and report *not pushed* with the reason. A finding still *open* after the last
+round does not hold the push back: the report lists it.
 
-The procedure below runs once per pass. **A "stop and ask" or "stop and report" during the step 5
-push** is put into the step 8 report and stops only that PR: it gets no pass 2, and the other PRs
-carry on, so the push never waits mid-way on an answer. During the step 7 push it stays a stop and
-ask.
+**A "stop and ask" or "stop and report" below** goes into the step 8 report for that PR and stops only
+that PR. The other PRs carry on, so the push never waits mid-way on an answer.
 
-1. **The remote**: `<remote>` is the remote whose URL names the head `<owner>/<repo>` step 5 read.
+1. **The remote**: `<remote>` is the remote whose URL names the head repository, as in SKILL.md step 2.
    **None → stop and ask; push nothing.** Not `@{u}`: worktree branches often have no upstream set.
 2. **Fetch and compare**, `<sha>` being the full `git rev-parse` of the session's last commit on
    `<branch>`, never the short form `--oneline` prints:
@@ -53,12 +53,12 @@ ask.
 
    A failing command → stop and report. Every commit listed must be one this session made. **Any other
    → stop and ask; push nothing.** None listed, or no session commit on that branch → nothing to push;
-   the report says so. **At step 5, nothing to push still compares GitHub with the checkout**: the
+   the report says so. **Nothing to push still compares GitHub with the checkout**: the
    first field `git ls-remote <remote> refs/heads/<branch>` prints must equal `git rev-parse HEAD`.
    Any other value → stop and report *remote differs*, with both shas.
 3. **Push the sha, never a moving `HEAD`**: `git push <remote> <sha>:<branch>`, the sha pasted in as
    literal text. Never a shell variable: an empty one turns the push into `:<branch>`, a delete. Never
    force, merge or comment. **A rejected push → stop and report**; never pull, rebase or retry.
 4. **Verify**: the first field `git ls-remote <remote> refs/heads/<branch>` prints (before the tab)
-   equals `<sha>`. Anything else → stop and report *pushed, unconfirmed*, with both shas. At step 5,
+   equals `<sha>`. Anything else → stop and report *pushed, unconfirmed*, with both shas.
    `git rev-parse HEAD` must equal `<sha>` too; otherwise stop and report *remote differs*.

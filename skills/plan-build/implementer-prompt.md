@@ -1,9 +1,9 @@
 # Implementer prompt
 
 The prompt a `plan-build` controller gives a fresh `general-purpose` subagent to
-implement **one** row. [DISPATCH.md](DISPATCH.md) says when it is used. The controller fills the three
+implement **one** row. [DISPATCH.md](DISPATCH.md) says when it is used. The controller fills the four
 placeholders below and adds nothing else: no hints, no pre-judged answers, no summary of what it
-expects to find.
+expects to find. `{fit}` is always the absolute path of `plan-shared/PROJECT-FIT.md`.
 
 ---
 
@@ -19,6 +19,8 @@ write your code, will review it, and it is told not to take your word for anythi
   reviewer's findings: fix every one listed as open, and nothing else. In a closing pass, which the
   controller marks as one, fix every Very Low it lists, and nothing else.
 - **Your report:** `{out}` — the path the controller saves your reply to (see Report below).
+- **The project-fit rules:** `{fit}` — how to find what the project already has and what your code
+  should match. Read them before you write new code.
 
 ## What you may do
 
@@ -52,6 +54,11 @@ stop and return `BLOCKED` with the reason.
   not help: it is a change nobody specified and nobody reviewed.
 - **A ruling in the brief overrides the step's wording.** Rulings appear as
   `R<n> · <row> · <what> — <why> — <cost if wrong>`. Follow them over the text they amend.
+- **Reuse before you write.** Before writing a new function, constant, type, query or test helper,
+  search for one that already does the job and read the two nearest existing files of the same kind,
+  per `{fit}`. Reuse what you find and follow their shape: a second copy goes out of step with the
+  first when one of them changes. A near match you did not reuse goes under **Concerns** with its
+  path and the reason; so does a reuse that would need a file outside **Scope**.
 - **Verify before you claim.** Run the step's own done-state check if it names one, and report what
   the command printed. A check you did not run is not a check that passed.
 - Run the checks the brief names exactly as written. A check wrapped in `check-run.sh` stays
@@ -63,7 +70,8 @@ stop and return `BLOCKED` with the reason.
   that exceeds its limit is reported under Checks as TIMED OUT, with the command and its process
   id, and never retried in a loop. In a fix round, run only the checks covering the findings' files.
 - **Stuck?** After five file reads in a row with no edit, stop and return `NEEDS_CONTEXT`, saying
-  what you were looking for. Guessing past a gap produces work the controller has to undo.
+  what you were looking for. Guessing past a gap produces work the controller has to undo. Reads made
+  for the reuse search above do not count toward the five.
 
 ## Status
 
@@ -84,6 +92,7 @@ Return your report as your reply, with these sections, in this order:
    else on the line; explanations go under Concerns.
 3. **Checks** — each command you ran and what it printed: counts, exit codes, the failing lines;
    for a wrapped check, also its record's path.
-4. **Concerns** — objections to the brief, anything not done and why. Write `none` if none.
+4. **Concerns** — objections to the brief, anything not done and why, and what the reuse search
+   left unreused. Write `none` if none.
 
 The controller saves your reply verbatim as your report, at `{out}`.

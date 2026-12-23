@@ -11,6 +11,8 @@ sections that are out of scope for the plan under review.
 - [ ] Prerequisites exist or are called out as blockers
 - [ ] Dependencies between steps are satisfiable (nothing needs B before A when A is scheduled first)
 - [ ] Edge cases that would break the approach are addressed or explicitly deferred
+- [ ] A step that adds code names the existing code it reuses or extends, or says none was found. A
+      plan that orders a copy of something the repository already has is a finding
 
 ## Sequencing and rollout
 
@@ -28,6 +30,8 @@ sections that are out of scope for the plan under review.
 - [ ] Secrets and credentials are not embedded in the plan as literal values
 - [ ] Prod blast radius is bounded (what breaks if a step fails mid-way?)
 - [ ] Monitoring, alerting, or smoke checks are specified after deploy steps
+- [ ] Every new entry point (a route, a job, a command, a webhook) says who may call it and where
+      that is enforced
 
 ## Verification and tests
 
