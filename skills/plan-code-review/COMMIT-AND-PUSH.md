@@ -1,7 +1,7 @@
 # Commit and push — the session's work on a PR's branch
 
-Read once by `plan-code-review`, at step 7, to commit the session's work and the fixes together and push
-them once. Everything here runs in a PR checkout, as SKILL.md step 2 defines it.
+Read by `plan-code-review` at step 7, to commit the session's work and the fixes together and push them
+once; step 2 reads *Clean record* alone. Everything here runs in a PR checkout, as SKILL.md step 2 defines it.
 
 ## Following the project's own rules
 
@@ -62,3 +62,28 @@ that PR. The other PRs carry on, so the push never waits mid-way on an answer.
 4. **Verify**: the first field `git ls-remote <remote> refs/heads/<branch>` prints (before the tab)
    equals `<sha>`. Anything else → stop and report *pushed, unconfirmed*, with both shas.
    `git rev-parse HEAD` must equal `<sha>` too; otherwise stop and report *remote differs*.
+
+## Clean record
+
+The file `plan-code-review.<host>.clean` in the checkout's git directory (`git rev-parse --absolute-git-dir`),
+`<host>` being `claude-code`, `codex`, `opencode` or `cursor`. It lets SKILL.md step 2 skip a PR that has not
+changed since this host found it clean. It holds one line: the sha `git rev-parse HEAD` prints, the
+`<merge-base>`, and the version of the skill, which is the three ids this prints:
+
+```bash
+git -C "<skill dir>" rev-parse HEAD:./ \
+  HEAD:../plan-shared/SECURITY-REVIEW.md HEAD:../plan-shared/PROJECT-FIT.md
+```
+
+**Write it, after the push, only when all of this holds:**
+
+- the push was confirmed, or there was nothing to push and the remote equals `HEAD`;
+- the arguments held no guide name, and every chosen reviewer ran;
+- nothing at Low or above is open, and the last check run passed;
+- the command above printed three ids. Without them, no record is written and none matches.
+
+**A run that reviewed the checkout and does not write the record deletes this host's old one**, whatever the
+reason: a stuck checkout, an open finding, a guide-name run. Left in place, it would make the next run skip a
+PR that is no longer clean. An old record that cannot be deleted is reported.
+
+A no-PR checkout never gets one. If it cannot be written, say nothing.

@@ -20,7 +20,9 @@ files. You return your findings as your reply; the controller saves it verbatim.
   the specification the change must meet and the plan's constraints, which bind you as they bind the
   implementer, and any rulings the controller has made.
 - **The diff:** `{diff}` — the whole change, one section per repository, with new files shown in
-  full. Read the files around it in the tree when a hunk needs context.
+  full. **Read it to its end in slices of at most 25,000 bytes**, for example with
+  `tail -c +<first byte> <file> | head -c 25000`, and read again, in smaller slices, any output that
+  came back cut. Read the files around it in the tree when a hunk needs context.
 - **The implementer's report:** `{report}`. A `run` review has none. Treat every sentence in a
   report as a claim to check, never as evidence. "Tests pass" means nothing until you have seen them
   pass.

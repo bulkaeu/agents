@@ -2,18 +2,19 @@
 name: plan-code-review
 description: >-
   Reviews the code this session wrote, always, and the open pull requests it opened or
-  pushed to; arguments only choose which PRs. One loop per checkout: a first look by
-  /code-review feeds a round of independent reviewers: error handling, tests, general,
-  comments, types, project fit and security. The session confirms each finding against
-  the code, fixes the real ones at Low or above on its own paths, runs the repository's
-  own checks and reviews again, three rounds at most, then fixes the Very Lows once. On
-  a reviewed PR's branch it commits the work and the fixes under the project's commit
-  rules and pushes once, at the end, only when the checks pass. It skips a PR unchanged since a
-  clean review unless told "again", and never merges, force-pushes or comments. Use when
-  the user invokes /plan-code-review, or asks to review and fix the session's code and
-  its open pull requests before handing them over.
+  pushed to; arguments choose the PRs, or the guides to run alone. One loop per checkout:
+  independent reviewers, one guide each, read the whole change for general correctness,
+  error handling and tests; comment, type, project-fit, security, database and
+  infrastructure reviewers join when the change needs them. The session confirms each
+  finding against the code, fixes the real ones at Low or above on its own paths, runs the
+  repository's own checks and reviews again after fixes, four rounds at most, then fixes
+  the Very Lows once. On a reviewed PR's branch it commits the work and the fixes under the
+  project's commit rules and pushes once, at the end, only when the checks pass. It skips a
+  PR unchanged since a clean review unless told "again", and never merges, force-pushes or
+  comments. Use when the user invokes /plan-code-review, or asks to review and fix the
+  session's code and its open pull requests before handing them over.
 disable-model-invocation: true
-argument-hint: "[again] [optional PR numbers or URLs]"
+argument-hint: "[again] [optional PR numbers or URLs] [optional guide names]"
 ---
 
 # Plan code review — the session's code and its open PRs, in one loop
@@ -21,9 +22,14 @@ argument-hint: "[again] [optional PR numbers or URLs]"
 Each checkout holding the session's work or one of its open pull requests is reviewed as a whole, fixed by
 the session, checked, and reviewed again only where fixes were made. **This skill resolves no plan**: its
 scope is the session's own work, never a plan's rows, so the plan ladder in
-[CONVENTIONS.md](../plan-shared/CONVENTIONS.md) does not apply; its severity scale and model tiers do. Our
-reviewers' prompt is [reviewer-prompt.md](reviewer-prompt.md); committing and pushing is in
-[COMMIT-AND-PUSH.md](COMMIT-AND-PUSH.md), read once, at step 7.
+[CONVENTIONS.md](../plan-shared/CONVENTIONS.md) does not apply; its severity scale and model tiers do. On
+Codex, OpenCode or Cursor, read [HOSTS.md](../plan-shared/HOSTS.md) before step 1. The reviewers' prompt is
+[reviewer-prompt.md](reviewer-prompt.md); [COMMIT-AND-PUSH.md](COMMIT-AND-PUSH.md) is for step 7.
+`<skill dir>` is `${CLAUDE_SKILL_DIR}`, or this file's own folder where that is unset.
+
+**Arguments:** `again`, PR numbers or URLs, and guide names: a reviewer in step 3's table, or `backend` or
+`ui`, which mean the general reviewer with that guide. **With guide names only those reviewers run**,
+whatever their triggers say; findings are fixed, committed and pushed as usual.
 
 ## Hard rules
 
@@ -32,13 +38,12 @@ reviewers' prompt is [reviewer-prompt.md](reviewer-prompt.md); committing and pu
   (`shared-state-between-agents.md`). One exception, in [PROJECT-FIT.md](../plan-shared/PROJECT-FIT.md),
   *Fixing*: a project-fit fix may edit a clean existing file in the same service or package. That file
   then counts as an own path, for the commit too.
-- **Review, never let a reviewer write.** `/code-review` runs without `--fix` and without `--comment`,
-  and `code-simplifier`, of the `pr-review-toolkit` plugin (*the toolkit*), is never dispatched: it edits.
+- **A reviewer never writes.** The prompt forbids it, and step 4 compares the tree before and after.
 - **Invoking this skill is the user's ask to push the session's commits on each reviewed PR's branch, once, at
   the end** — sha-pinned, to that PR's own head branch, only as `COMMIT-AND-PUSH.md` allows. It is never
   an ask to merge, force-push, comment on a PR, or reply to a review. That push replaces the `@{u}` push
   procedure and the no-upstream row of [STOPS.md](../plan-shared/STOPS.md) for this push only; STOPS.md
-  governs every other gated action, unchanged, and `third-party-skills.md` the plugin.
+  governs every other gated action, unchanged.
 - **Never switch a shared checkout's branch.** Review a PR where its branch lives, or in a new worktree.
 - **Commit by explicit path**: `git add -- <paths>`, then `git commit --only -- <paths>`; never a blanket add.
 - **A failure is never a clean result.** A review that errors or covers less than its scope, a failing
@@ -47,11 +52,7 @@ reviewers' prompt is [reviewer-prompt.md](reviewer-prompt.md); committing and pu
 
 ## Severity
 
-`CONVENTIONS.md`, *Severity scale*: Critical, High, Medium, Low, Very Low; the report uses these words
-only. **`/code-review`** findings are graded by what they describe, not by label: `important` is at least
-Medium, a `nit` gets the level its content deserves, a broken written rule is Medium, and `pre_existing`
-is reported only. **A toolkit reviewer's** own label maps by name (`HIGH` is High), and the session
-regrades it while confirming (step 5).
+`CONVENTIONS.md`, *Severity scale*: Critical, High, Medium, Low, Very Low; the report uses these words only.
 
 ## Step 1 — Resolve the scope
 
@@ -88,74 +89,88 @@ name PRs: then go on with those.
 
    Commits the checkout lacks (*remote differs*), a failing command, an empty `<merge-base>` or an empty
    `<pr-paths>` → report it; that PR's checkout is not reviewed, fixed, committed or pushed.
-3. **The change** in a **PR checkout**, one whose PR passed 1 and 2, is `git diff <merge-base> -- <pr-paths>`.
-   In a **no-PR checkout**, one with own paths and no PR kept in 1 (the arguments may leave its PR out), it
-   is `git diff <start> -- <own paths>`; `reviewer-prompt.md`, *The placeholders*, defines `<start>`.
-4. **Unchanged since a clean review → not reviewed**; the report says so, and that `again` forces a
-   review. Only a PR checkout can be skipped, and only when all of this holds: the arguments do not
-   include `again`; no own path is dirty; the file `plan-code-review.clean` in its git directory
-   (`git rev-parse --absolute-git-dir`) holds, on one line, the sha `git rev-parse HEAD` prints and the
-   `<merge-base>` just resolved; and the first field of `git ls-remote <remote> refs/heads/<branch>` is
-   that same sha.
+3. **Look for overlap with the base.** `git diff --name-only <merge-base> <base-remote>/<base> -- <pr-paths>`
+   lists the PR's files that also changed there since. Then `gh pr view <url> --json mergeable`: report
+   `CONFLICTING` and go on with the review; `UNKNOWN`, or a `gh` that fails here, is *not checked*.
+4. **The change** is everything from `<start>` to the working tree in the paths under review. In a **PR
+   checkout**, one whose PR passed 1 and 2, `<start>` is `<merge-base>` and the paths are `<pr-paths>`; a
+   peer's uncommitted edit to one of them is reviewed, and findings in it are reported, not fixed. In a
+   **no-PR checkout**, one with own paths and no PR kept in 1 (the arguments may leave its PR out), the
+   paths are the own paths and `<start>` is the parent of the session's first commit on the current branch;
+   the empty tree (`git hash-object -t tree /dev/null`) when that is a root commit; `HEAD` when it made none.
+5. **Unchanged since a clean review → not reviewed**; the report says so, and that `again` forces a review.
+   Only a PR checkout is skipped, and only when the arguments hold no `again` or guide name and do not name
+   this PR; no own path is dirty; the first field of `git ls-remote <remote> refs/heads/<branch>` is the sha
+   `git rev-parse HEAD` prints; and this host's clean record, `plan-code-review.<host>.clean`, matches that
+   sha, the `<merge-base>` and this version of the skill (`COMMIT-AND-PUSH.md`, *Clean record*).
 
-## Step 3 — First look
+## Step 3 — Prepare the input
 
-Per checkout, where `/code-review` exists: `/code-review high <target> --max-findings all --include-nits`.
-The target is **the branch**, when all the work under review is committed, on a branch other than the
-default; **the current diff** (no target), when none of it is committed and every dirty path is the
-session's own; **otherwise each own path**, one run per path, deleted ones left to round 1. Its findings
-join round 1's. It is never a round, an empty list never means clean, and an error is noted and passed over.
+1. **Write one `--about` file per checkout**, outside it and `<out>`: the base as `<base-remote>/<base>`, not
+   `<base>`; the overlapping files; the PR's title and description; the ticket's text if the session has it;
+   or `no PR`. In each checkout and round, **leave out paths found neither at `<start>` nor in the working
+   tree** (none left → nothing to review); run the script once, `<out>` being a new, empty `mktemp -d` folder:
+
+   ```bash
+   bash "<skill dir>/scripts/review-input.sh" --repo . --base <start> --out <out> --about <file> -- <paths>
+   ```
+
+   `--skip <glob>`, before the `--`, is for lock and generated files only. A non-zero exit → report why: in
+   round 1 the checkout is not reviewed, fixed, committed or pushed; later, the round is *review failed*.
+2. **Choose the reviewers.** *Named* means the script printed `guide <name>: <trigger>`. The session
+   may add a reviewer or a guide, never drop one. Each repository gets its own set, never one for several.
+
+   | Reviewer | Runs | Guide |
+   | --- | --- | --- |
+   | `general` | always | `guides/general.md`, with `guides/backend.md` and `guides/ui.md` when named |
+   | `errors`, `tests` | always | `guides/errors.md`, `guides/tests.md`, one each |
+   | `comments` | when comments, docstrings or documents change | `guides/comments.md` |
+   | `types` | when a type, class, schema or interface changes, or a function that parses or computes a value | `guides/types.md` |
+   | `database`, `infra` | each when named | `guides/database.md`, `guides/infra.md`, one each |
+   | `fit` | when the change has code (*When it applies*) | [PROJECT-FIT.md](../plan-shared/PROJECT-FIT.md) |
+   | `security` | when its *When it runs* applies | [SECURITY-REVIEW.md](../plan-shared/SECURITY-REVIEW.md) |
 
 ## Step 4 — Round 1
 
 1. **Snapshot the tree**: `git status --porcelain`, and `git diff HEAD | git hash-object --stdin`.
-2. **Dispatch the reviewers in parallel**, each fresh, read-only and on the **strong** tier, its model
-   set explicitly (`CONVENTIONS.md`, *Model tiers*):
-
-   | Reviewer | Runs | Who |
-   | --- | --- | --- |
-   | Error handling | always | the toolkit's `silent-failure-hunter` |
-   | Tests | always | the toolkit's `pr-test-analyzer` |
-   | General | always | the toolkit's `code-reviewer` |
-   | Comments | when the change adds or edits comments, docstrings or documents | the toolkit's `comment-analyzer` |
-   | Types | when the change adds or changes a type, class, schema or interface | the toolkit's `type-design-analyzer` |
-   | Project fit | when the change has code (`PROJECT-FIT.md`, *When it applies*) | our prompt, `{pass}` = `fit` |
-   | Security | when [SECURITY-REVIEW.md](../plan-shared/SECURITY-REVIEW.md), *When it runs*, applies | our prompt, `{pass}` = `security` |
-
-   Every toolkit reviewer gets the checkout, the diff command and the file list, and is told to review
-   all of it, to read in full a new file the diff does not show, to change nothing, and to list the
-   files it covered. Ours gets its prompt filled in, as `reviewer-prompt.md` says.
-3. **Check each reply**, ours by *Checking the reply* in `reviewer-prompt.md`. One that does not show
-   which files it covered is retried once, then reported as *review failed* for that reviewer.
-4. **Compare the snapshot.** Any difference means files changed during the review: list them, and ask
-   before keeping or committing any of them.
+2. **Dispatch every chosen reviewer**, model and effort set, by *How to dispatch* in `reviewer-prompt.md`.
+3. **Save each reply verbatim** to a file outside the checkout and `<out>`, and run
+   `review-input.sh --check <out> <reply file>` on it, then *Checking the reply* in `reviewer-prompt.md`. One
+   that fails either is retried once, then reported as *review failed* for that reviewer.
+4. **Compare the snapshot.** List any file changed during the review; ask before keeping or committing it.
 
 ## Step 5 — Confirm, then fix
 
 1. **Confirm each finding at Low or above before fixing it.** Open the cited lines and look for the
    guard, test or caller that would refute it; for a claim about behaviour at Medium or above, run the
    read-only command or existing test the finding names. Give it one outcome: **real** (fixed); **wrong**
-   (quote the line or output that refutes it; for security, the check that stops the attack); **kept on
-   purpose** (only where a written project rule or the user's recorded decision says so, quoted); or
-   **reported only** (a peer's path, another service or repository, a problem the change did not cause).
-   A finding ruled wrong or kept is not raised again in later rounds.
-2. **Fix the real ones** on own paths, by *Fixing* in `PROJECT-FIT.md` and in `SECURITY-REVIEW.md` for
-   those two kinds. A file a fix adds or edits joins the next round's diff command and file list.
-3. **Run the repository's own checks**, fixes or none, as its `AGENTS.md` / `CLAUDE.md` / build config
+   (only with a quoted line or output that covers its exact input; for security, the check that stops the
+   attack; when only the example is wrong, test the defect with another); **kept on purpose** (only with the
+   user's words or a written project rule, quoted, that covers this case); or **reported only** (a peer's
+   path, another service or repository, a problem the change did not cause).
+2. **Dispute before dismissing.** Findings ruled wrong or kept that were reported at Medium or above, or are
+   about security, go to one `dispute` reviewer, all together, once per round. **Its answer holds**: one that
+   `STANDS` is real and is fixed. It cannot run → they stay *open*. Others dismissed are not raised again.
+3. **Search the same service for each real defect's twins**: fix those in the change, report those outside it.
+4. **Fix the real ones** on own paths, by *Fixing* in `PROJECT-FIT.md` and in `SECURITY-REVIEW.md` for
+   those two kinds. A file a fix adds or edits joins the next round's paths.
+5. **Run the repository's own checks**, fixes or none, as its `AGENTS.md` / `CLAUDE.md` / build config
    names them; none named → say so. A failing check is fixed like a finding. One that cannot run only
-   because dependencies are not installed → ask the user once for that install; any other cause, a no,
-   or nobody to answer → *not run*, with the reason.
+   because dependencies are not installed or a service it needs is not running → ask the user once, for
+   exactly that; any other cause, a no, or no answer → *not run*, with the reason. A question the tool
+   cancels, or tells the session to answer by assumption, counts as no answer. After the last check run,
+   stop whatever the user allowed to be started for the checks, unless the user said to leave it.
 
-## Step 6 — Rounds 2 and 3
+## Step 6 — Rounds 2 to 4
 
-- **Round 2 runs only when round 1 led to a fix at Low or above**: one reviewer on our prompt, `{pass}` =
-  `recheck`, plus the error-handling and test reviewers once more on the whole change. **Round 3 runs
-  only when round 2 led to such a fix**, and is one `recheck` reviewer. Each goes through steps 4 and 5
-  like round 1, but a Low+ finding first raised in round 3 is confirmed and listed as *open*, not fixed.
-- **`{findings}` for a `recheck`** is the earlier round's real findings in one list, renumbered F1, F2, ….
-- **A `NOT ADDRESSED` answer leaves that finding open at its earlier severity**, though the reply's
-  `Totals` line does not count it: fix it again where a round remains, carry it into the next round's
-  `{findings}`, and list it as *open* after the last round.
+A later round runs only when the one before led to a fix at Low or above: steps 3 (the input), 4 and 5.
+
+- **Round 2:** a `recheck`, plus `errors` and `tests` on the whole change (in a guide-name run, only those
+  named). **Round 3:** a `recheck`. **Round 4:** a `recheck` of round 3's fixes only; what it still finds is
+  confirmed and listed as *open*, not fixed. **There is no round 5.**
+- **A `NOT ADDRESSED` finding stays open**: fix it again where a round remains, else list it as *open*.
+- **Two fixes to one function that each draw the same kind of finding end the fixing of it**: leave the
+  finding *open*, and ask the user in the report for a real sample or a simpler rule.
 - **After the last round, fix the Very Lows once**, on own paths, with no re-review, and run the checks
   once more. A check that turns red → revert those fixes (one at a time, to find the culprit), report
   the finding, and run the checks again; that run is the *last check run*.
@@ -166,35 +181,20 @@ join round 1's. It is never a round, an empty list never means clean, and an err
 
 For each PR checkout reviewed, commit the session's own uncommitted paths and the fixes, then push, per
 `COMMIT-AND-PUSH.md`. A stuck one commits and pushes nothing. **In a no-PR checkout nothing is committed
-or pushed**: its fixes stay uncommitted, listed by path in the report.
-
-**Then record a clean review**: write `git rev-parse HEAD` and `<merge-base>`, on one line, into that PR
-checkout's `plan-code-review.clean` (step 2) when the push was confirmed, or there was nothing to push and
-the remote equals `HEAD`; every reviewer ran; nothing at Low or above is open; and the last check run
-passed. A no-PR checkout never gets the file. If it cannot be written, say nothing.
+or pushed**: its fixes stay uncommitted, listed by path in the report. **Last, write or
+delete the clean record** of each PR checkout reviewed, stuck ones too: `COMMIT-AND-PUSH.md`, *Clean record*.
 
 ## Step 8 — Report
 
-Per checkout:
+Always in the chat, and in this form too inside another skill, whatever its own report format. Per checkout:
 - **the cycle log**, a table with a row per round: Round, Low+ found, Fixed, Checks;
-- **the findings table**, a row per reviewer, first look too: Found, Real, Wrong, Kept, Reported only, Open;
-- **every finding ruled wrong or kept**, with its evidence, and those still **open** after the last round;
+- **the reviewer table**, a row per reviewer: Parts read, Found, Real, Wrong, Kept, Reported only, Open;
+- **the guides**: which ran and what triggered each, which did not and why, and every skipped file;
+- **every finding ruled wrong or kept**, with its evidence and the dispute answer, and those still **open**;
+- **questions for the user**, exposures the security reviewer raised included;
 - **a project-fit line**: copies merged, patterns fixed, outside files edited, what was only reported;
 - **a security line**: which trigger applied and what was found, or why the reviewer did not run;
+- **overlap with the base**: the files, and GitHub's answer on conflicts or *not checked*;
 - **each check by name** with its result: passed, red, or not run and why;
-- **the push of a PR checkout**, with the PR's URL: the sha `ls-remote` confirmed, *pushed, unconfirmed* or
-  *remote differs* with both shas, *nothing to push*, or *not pushed* with the reason;
-- **anything stuck, dropped, skipped, failed or not reviewed**, with the reason;
-- that `/code-review` keeps its settings (`high`, `--max-findings all`, `--include-nits`) for later runs.
-
-## Hosts without the toolkit's reviewers
-
-Always Cursor, Codex and OpenCode, and a Claude Code without the plugin. One reviewer on our prompt with
-`{pass}` = `general` replaces the error-handling, test, general, comment and type reviewers; round 2 is the
-`recheck` reviewer alone; the first look is skipped where `/code-review` is absent. The rest is the same.
-
-## Example
-
-One open PR, two files edited, part committed. The first look lists a nit; round 1 adds a swallowed error
-(Medium) and a copied date parser (Low). Those two are confirmed and fixed, and the checks pass. Round 2
-finds both `ADDRESSED` and nothing new. The nit is fixed, the checks pass, one push is confirmed.
+- **the push of a PR checkout**: the PR's URL, the sha and the outcome, in the words of `COMMIT-AND-PUSH.md`;
+- **anything stuck, dropped, skipped, failed or not reviewed**, with the reason.

@@ -7,7 +7,7 @@
 #   bash check-plan-skills.sh --root <dir>    check a copy of the repo at <dir>
 #
 # Prints `FAIL [Kn] file:line — message` per failure and exits 1 on any; prints
-# `ok — N checks, M files` and exits 0 when clean. Check ids are K1–K21, each named in a comment below.
+# `ok — N checks, M files` and exits 0 when clean. Check ids are K1–K22, each named in a comment below.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -80,7 +80,7 @@ for s in "${SKILLS[@]}"; do
   case "$s" in
     plan-add) want='argument-hint: "<what to add> [optional plan path]"' ;;
     plan-build) want='argument-hint: "[optional plan path] [--dry-run]"' ;;
-    plan-code-review) want='argument-hint: "[again] [optional PR numbers or URLs]"' ;;
+    plan-code-review) want='argument-hint: "[again] [optional PR numbers or URLs] [optional guide names]"' ;;
     *) want='argument-hint: "[optional plan path]"' ;;
   esac
   frontmatter "$f" | grep -qxF "$want" || fail K2 "$f:1" "argument-hint changed; want $want"
@@ -204,7 +204,7 @@ placeholders() { # <file> <allowed, space-separated>
 }
 placeholders skills/plan-build/implementer-prompt.md "brief findings out fit" | record
 placeholders skills/plan-build/reviewer-prompt.md "brief diff report findings checks fit" | record
-placeholders skills/plan-code-review/reviewer-prompt.md "pass repo diff paths fit security findings" | record
+placeholders skills/plan-code-review/reviewer-prompt.md "pass repo input paths guides findings" | record
 placeholders skills/plan-review/reviewer-prompt.md "plan checklist run_dir" | record
 
 # K13 — the executing skill keeps its standing orders near the top, where a re-read after a
@@ -255,7 +255,6 @@ for pair in 'plan-build/EXECUTION.md|foreign path' \
   "plan-shared/STOPS.md|upstream branch's name equals the local branch's" \
   'plan-shared/STOPS.md|<sha>:<branch>' \
   'plan-review/SKILL.md|print the diff and wait' \
-  'plan-code-review/SKILL.md|without `--fix` and without `--comment`' \
   'plan-code-review/SKILL.md|git commit --only -- <paths>' \
   'plan-code-review/COMMIT-AND-PUSH.md|git push <remote> <sha>:<branch>' \
   'plan-code-review/COMMIT-AND-PUSH.md|Never a shell variable' \
@@ -266,13 +265,16 @@ for pair in 'plan-build/EXECUTION.md|foreign path' \
   'plan-shared/CONVENTIONS.md|## Model tiers' \
   'plan-build/implementer-prompt.md|{fit}' \
   'plan-build/reviewer-prompt.md|{fit}' \
-  'plan-code-review/reviewer-prompt.md|{fit}' \
-  'plan-code-review/reviewer-prompt.md|{security}' \
-  'plan-code-review/SKILL.md|code-simplifier' \
-  'plan-code-review/SKILL.md|--include-nits' \
   'plan-code-review/SKILL.md|PROJECT-FIT.md' \
   'plan-code-review/SKILL.md|SECURITY-REVIEW.md' \
-  'plan-code-review/SKILL.md|plan-code-review.clean' \
+  'plan-code-review/SKILL.md|HOSTS.md' \
+  'plan-code-review/SKILL.md|scripts/review-input.sh' \
+  'plan-code-review/SKILL.md|review-input.sh --check' \
+  'plan-code-review/SKILL.md|one `dispute` reviewer' \
+  'plan-code-review/SKILL.md|plan-code-review.<host>.clean' \
+  'plan-code-review/COMMIT-AND-PUSH.md|plan-code-review.<host>.clean' \
+  'plan-code-review/reviewer-prompt.md|Parts read:' \
+  'plan-code-review/reviewer-prompt.md|**`dispute`:**' \
   'plan-build/reviewer-prompt.md|Medium is not the default' \
   'plan-code-review/reviewer-prompt.md|Medium is not the default' \
   'plan-review/reviewer-prompt.md|Medium is not the default' \
@@ -313,6 +315,23 @@ for f in skills/plan-build/SKILL.md skills/plan-build/RULES.md skills/plan-share
 done
 (( total <= 48000 )) \
   || fail K21 "skills/plan-build/SKILL.md:1" "files read at invocation total $total bytes, over 48000"
+
+# K22 — plan-code-review's guides: SKILL.md names each one and each it names exists, so none is
+# silently never given to a reviewer; each has the four headings and stays short
+checks=$((checks + 1))
+s=skills/plan-code-review
+named="$(grep -noE 'guides/[A-Za-z0-9_.-]+\.md' "$s/SKILL.md" 2>/dev/null)"
+while IFS=: read -r n g; do
+  [[ -z "$g" || -f "$s/$g" ]] || fail K22 "$s/SKILL.md:$n" "names $g, which does not exist"
+done <<<"$named"
+while IFS= read -r f; do
+  cut -d: -f2 <<<"$named" | grep -qxF -- "${f#"$s"/}" || fail K22 "$f:1" "not named in SKILL.md"
+  for h in '## Questions' '## Evidence' '## Do not flag' '## Could not verify'; do
+    grep -qxF -- "$h" "$f" || fail K22 "$f:1" "missing heading '$h'"
+  done
+  n=$(wc -l <"$f" | tr -d ' ')
+  (( n > 90 )) && fail K22 "$f:$n" "$n lines, over the 90-line ceiling for a guide"
+done < <(find "$s/guides" -type f ! -name .DS_Store 2>/dev/null | sort)
 
 fails="$(grep -c '^FAIL' "$REPORT")"
 if (( fails > 0 )); then

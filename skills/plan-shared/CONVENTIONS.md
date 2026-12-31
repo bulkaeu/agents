@@ -5,6 +5,8 @@ change here lands everywhere at once. The rules a plan *author* reads — `plan-
 `plan-atomic-todos.md`, `plan-ticket-tracking.md` — own the formats; this file owns how the skills
 read them.
 
+**On Codex, OpenCode or Cursor, read [HOSTS.md](HOSTS.md) before the first step.**
+
 ## Contents
 
 - Resolving the plan — the ladder
@@ -14,8 +16,6 @@ read them.
 - Terms
 - Severity scale
 - Model tiers
-- On Codex
-- On OpenCode
 
 ## Resolving the plan — the ladder
 
@@ -165,36 +165,3 @@ a run uses its output (`plan-build` §2), never this table from memory.
 - **Codex:** start with `codex --profile plan-run`, defined in `~/.codex/plan-run.config.toml` —
   Sol at medium effort, Fast mode off: Fast draws subscription limits at 2.5× Standard.
 - **OpenCode:** the session's own model.
-
-## On Codex
-
-The skills name Claude Code mechanisms. On Codex, read each one as follows:
-
-- **Invocation:** each `/plan-x` means `$plan-x`, or picking it from `/skills`. Codex has no
-  slash-command form for a skill.
-- **Editing files:** `Edit`/`Write` means Codex's own patch tool. The rule behind the wording
-  still holds: a tracked write, never a shell redirect or `sed -i`.
-- **Subagents:** an `Explore` dispatch uses the `explorer` agent, a `general-purpose` one the
-  `worker` agent; *Model tiers* gives the model. Where subagents are unavailable, use the
-  `review: same-agent` fallback (`DISPATCH.md` §3).
-- **Plan mode and `ExitPlanMode`:** Codex has no equivalent. A stop that depends on one of them
-  does not apply there; **every other stop in `STOPS.md` still binds**, unchanged.
-- **Harness prompts:** Codex's approval prompt is the equivalent gate, raised whenever a
-  command needs to leave the sandbox. `STOPS.md`'s *A harness prompt is not a stop-list item*
-  carries over: answer the prompt, and never rephrase, chain or wrap a command to get past it.
-- **`bypassPermissions`:** the ban carries over. On Codex it is a ban on
-  `--dangerously-bypass-approvals-and-sandbox`, `approval_policy = "never"` and
-  `danger-full-access` — a skill never switches any of them on.
-- **Run directory:** Codex cannot write `~/.claude/plan-runs/`. Set `ROW_SNAPSHOT_HOME` to a directory that
-  survives a restart, never under `/tmp` or `$TMPDIR`: `.plan-runs` in the workspace root if outside any
-  repo's tracked tree, else one the user names. If it cannot be created, stop and ask; never use a temp one.
-- **Progress nag:** Codex has no Stop hook, so nothing nags about open rows. The executor's own
-  table updates, at every boundary, are the only guard.
-
-## On OpenCode
-
-- **Invocation:** `/plan-x` means `@plan-x`, or loading the skill by ID; a hidden skill still loads.
-- **Subagents:** `Explore` means `explore` and `general-purpose` means `general`; *Model
-  tiers* gives the model.
-- **`${CLAUDE_SKILL_DIR}`:** the "Base directory for this skill" path OpenCode appends to a loaded skill.
-- **Plan mode:** as in *On Codex* — only the stops that depend on it lapse.
