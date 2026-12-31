@@ -75,7 +75,7 @@ they run when asked for and not on a guess.
 | `plan-finish` | Finishes a plan: audits the check suite, the plan's own Verification items, commit state, docs, and cleanup — then fixes what it found and reports what it did, stopping only for work that is destructive, gated, ambiguous, or not its own to delete. It reports a plan's open rows rather than running them, pointing at `/plan-build`; a Verification area reports each item's recorded result or runs it live, reporting a FAIL rather than fixing it. The verdict separates open, parked, and stop-list items; commits carry the plan's ticket id; and work no reviewer saw is named. Its checklist (`CHECKLIST.md`) holds the per-area commands, including a claims audit with `table-claims.sh`; the clean-up commands — measure with sizes, delete, ask once, keep — live in `CLEANUP.md`. |
 | `plan-add` | Adds new scope to the plan that already exists, instead of starting a second file for the same topic: resolves the plan — creating one when the invocation names a path that is not there, or when the user takes the new-plan offer on a list it stops at — grounds an addition that touches code in an `Explore` run first, and writes the new steps as atomic rows placed where they will actually run rather than appended at the end. A closed row is reopened only on one of three evidence tests (`MATCHING.md`), keeping its original result in the Notes beside the reason and the id of the row that caused it; if the plan looks mid-run, it prints the intended reopens and waits for a yes. It authors and never executes, ending at `/plan-build` — and applies `plan-review`'s cycle inline, because a skill cannot invoke a sibling that sets `disable-model-invocation: true`. |
 | `plan-review` | Reviews and refines a plan until nothing above Very Low remains, then fixes the remaining nits in a closing pass — only deliberate tradeoffs stay, with reasons. Round 1 is run by a reviewer subagent it dispatches, which did not write the plan (`reviewer-prompt.md`); later rounds are scoped re-checks in-thread against the same checklist (`checklist.md`), which also checks whether a plan can be executed unattended: its markers, done-states, failable Verification and scope cuts. Every finding is CONFIRMED with a quote or marked UNVERIFIED, and a stall rule stops the loop if findings stop moving. `/code-review` is an optional extra pass whose mode is logged, never the source of independence. |
-| `plan-code-review` | Reviews the code the session wrote and the open pull requests it opened or pushed to (arguments choose which PRs), in one loop per checkout, and fixes what it finds. A first look by `/code-review` at high depth feeds a round of independent reviewers: the `pr-review-toolkit` plugin's error-handling, test and general reviewers, its comment and type reviewers when the change calls for them, and the family's own prompt (`reviewer-prompt.md`) for project-fit when the change has code and for security when it touches something like sign-in, money or queries built from input (`SECURITY-REVIEW.md`). Without the toolkit, one reviewer on that prompt replaces its five. The session confirms each finding against the code, fixes the real ones at Low or above on its own paths (a project-fit fix may also edit a clean file in the same service or package), runs the repository's own checks, and reviews again only after such a fix, three rounds at most, then fixes the Very Lows once. On each reviewed PR's branch it commits the session's work and fixes under the project's commit rules and pushes once, at the end, sha-pinned, to the PR's own branch, only when the checks pass (`COMMIT-AND-PUSH.md`). A PR unchanged since a clean review is skipped unless told `again`. Never merges, force-pushes or comments. |
+| `plan-code-review` | Reviews the code the session wrote and the open pull requests it opened or pushed to (arguments choose which PRs, or which guides to run alone), in one loop per checkout, and fixes what it finds. `scripts/review-input.sh` cuts the whole change into parts a reviewer can read to the end, names the guides the change calls for, and checks from each reply that every part was read. Independent reviewers then share one prompt (`reviewer-prompt.md`), each with its own guide (in `guides/`, or in `plan-shared/` for project-fit and security): general, error handling and tests always; comments, types, database and infrastructure when the change needs them, with backend and UI questions added to the general reviewer; project-fit when the change has code; and security when it touches something like sign-in, money or queries built from input (`SECURITY-REVIEW.md`). The session confirms each finding against the code, and one it wants to dismiss at Medium or above, or about security, goes to a separate reviewer whose answer holds. It fixes the real ones at Low or above on its own paths (a project-fit fix may also edit a clean file in the same service or package), runs the repository's own checks, and reviews again only after such a fix, four rounds at most, then fixes the Very Lows once. On each reviewed PR's branch it commits the session's work and fixes under the project's commit rules and pushes once, at the end, sha-pinned, to the PR's own branch, only when the checks pass (`COMMIT-AND-PUSH.md`). A PR unchanged since a clean review on the same host is skipped unless told `again`. Never merges, force-pushes or comments. |
 | `verify-changes` | Stages conversation-related changes, runs code review per repo, summarizes. |
 | `migrate` | Ports HTTP endpoints or cron jobs between two codebases, driven by a per-project profile. |
 | `update-js-libs` | Updates npm/yarn/pnpm dependencies, classifies the bumps, runs the project's checks. |
@@ -83,10 +83,11 @@ they run when asked for and not on a guess.
 
 `skills/plan-shared/` is not a command. It holds what the `plan-*` skills share, each in one
 place: `STOPS.md` (the stop-list), `CONVENTIONS.md` (how a plan is found and read, the severity
-scale), `PROJECT-FIT.md` (the project-fit rules: reuse, patterns, leftovers), `SECURITY-REVIEW.md`
-(when a pull-request review runs a security reviewer, and how it judges), `scripts/table-claims.sh`
-(checks a Progress table's shas and paths against git and disk) and `scripts/tiers.sh` (prints a
-host's model tiers). `install.sh` links it beside the skills, which is what lets them reach it.
+scale), `HOSTS.md` (what the mechanisms the skills name mean on Codex, OpenCode and Cursor),
+`PROJECT-FIT.md` (the project-fit rules: reuse, patterns, leftovers), `SECURITY-REVIEW.md` (when a
+pull-request review runs a security reviewer, and how it judges), `scripts/table-claims.sh` (checks
+a Progress table's shas and paths against git and disk) and `scripts/tiers.sh` (prints a host's
+model tiers). `install.sh` links it beside the skills, which is what lets them reach it.
 
 **Plan skills on Codex.** Codex reads user skills from `~/.agents/skills`, which `install.sh`
 already links every skill into, so the `plan-*` family reaches it with no extra step. Invoke one
@@ -94,7 +95,7 @@ there with a `$` mention (`$plan-build`) or pick it from `/skills`; there is no 
 ignores `disable-model-invocation`, so each `plan-*` skill carries an `agents/openai.yaml` setting
 `allow_implicit_invocation: false`, which keeps it on demand; `check-plan-skills.sh` requires that
 file. Claude Code mechanisms the skills name map to Codex equivalents, or have none, as listed in
-[`CONVENTIONS.md` § On Codex](skills/plan-shared/CONVENTIONS.md#on-codex).
+[`HOSTS.md` § On Codex](skills/plan-shared/HOSTS.md#on-codex).
 
 **Plan skills on OpenCode.** OpenCode reads skills from `~/.claude/skills` and `~/.agents/skills`, both of
 which `install.sh` links every skill into, so the `plan-*` family reaches it with no extra step. Start one
@@ -109,7 +110,7 @@ their tiers: once a session loads `plan-add`, `-build`, `-code-review`, `-review
 `subagent` call in it must name a model `tiers.sh opencode` prints, or it is refused before it starts,
 and the model sees `model` as required (OpenCode's own schema says never to set it). `install.sh` links
 both into `~/.config/opencode/plugins/`, so what OpenCode runs is whatever this checkout has — and
-the rest is in [`CONVENTIONS.md` § On OpenCode](skills/plan-shared/CONVENTIONS.md#on-opencode).
+the rest is in [`HOSTS.md` § On OpenCode](skills/plan-shared/HOSTS.md#on-opencode).
 
 Twenty-two vendored third-party skills are linked beside these and are not listed above;
 [`vendor/README.md`](vendor/README.md) is the catalogue for the fifteen in the skills-only sets, and
@@ -226,8 +227,8 @@ and restart Codex.
 
 - **Run `bash check.sh` before a change is done.** It runs every repository check in order and stops
   at the first failure, naming it: `check-plan-skills.sh`, `check-vendor.sh`, `check-ponytail.sh`,
-  the row-snapshot and table-claims tests, and ShellCheck (`-S warning`) over this repo's own shell
-  scripts. ShellCheck must be installed; a missing one fails the run.
+  the row-snapshot, table-claims and review-input tests, and ShellCheck (`-S warning`) over this
+  repo's own shell scripts. ShellCheck must be installed; a missing one fails the run.
 - **Keep `SKILL.md` under ~200 lines.** Detail goes in a sibling `.md` linked from it —
   `plan-finish/CHECKLIST.md`, `migrate/RULES.md`. One level of references, no deeper. The
   exceptions are named here rather than left for a contributor to rediscover and mistake for drift,
@@ -245,8 +246,9 @@ and restart Codex.
   that `CONVENTIONS.md`'s legend matches the rule's, `RULES.md`'s pinned headings, the dispatch
   prompts' status tokens and placeholders, the standing orders, each skill's README row and Codex
   gate file, that the scripts parse and the model tiers resolve, that key safety wording is still
-  present, that no non-table line passes 110 characters, and that the files `plan-build` reads at
-  start stay within their byte budget, then runs `sanitize-check.sh`.
+  present, that no non-table line passes 110 characters, that the files `plan-build` reads at start
+  stay within their byte budget, and that `plan-code-review`'s `guides/` and its `SKILL.md` name the
+  same guides, each with its four headings and at most 90 lines. It also runs `sanitize-check.sh`.
   `--root <dir>` points it at a copy of the repo. After touching `plan-build/scripts/row-snapshot.sh`,
   also run `bash skills/plan-build/scripts/test-row-snapshot.sh`, which works in throwaway repos.
 - **Replay a change to a reviewer prompt on a local set of past changes before it merges.** The static

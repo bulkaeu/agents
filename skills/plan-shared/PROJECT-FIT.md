@@ -36,6 +36,10 @@ search of the checkout never finds them.
 3. **Compare the new code with itself, across files.** Two new copies in one change duplicate each
    other as surely as a new copy of old code.
 4. **When the project's instructions name a shared library checkout, search that too**, read-only.
+5. **When you were given a base branch, search it as well as the checkout**, before you call something a
+   copy or say that nothing similar exists: `git grep <pattern> <base branch>`. The other copy may have
+   just moved or gone there. Code the change itself moved or removed is not another copy. With no base
+   branch given, skip this search.
 
 Example: a change adds `formatAmount(cents)` to an invoice module. A search for `formatAmount` finds
 nothing. A search for its `/ 100` and `toFixed(2)` finds `centsToText` in the receipts module, which
@@ -67,8 +71,11 @@ For project-fit findings only, this replaces the usual demand for a concrete fai
 this wrong result"). A copy gives the right answer today; the harm comes when one side changes. Every
 other kind of finding still needs its failure.
 
-- **Quote both places**, the new `file:line` and the existing `file:line`, and **say what goes out of
-  step** when one of them changes.
+- **Write one finding per copied rule, and quote every copy in it**: the new `file:line` and each existing
+  `file:line`. Name the search that shows there are no more, and **say what goes out of step** when one
+  of them changes.
+- **When the copies guard money, permissions or security**, name each place that would stay unguarded if
+  only one were fixed.
 - **A pattern finding quotes at least two neighbours.** One neighbour is an example, not a pattern.
 - **A leftover finding has one place to quote, not two.** For dead code, quote its `file:line` and name
   the search that found no remaining caller, or the condition that can no longer be true. For an edit
