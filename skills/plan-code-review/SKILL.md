@@ -137,8 +137,7 @@ name PRs: then go on with those.
 3. **Save each reply verbatim** to a file outside the checkout and `<out>`, and run
    `review-input.sh --check <out> <reply file>` on it, then *Checking the reply* in `reviewer-prompt.md`. One
    that fails either is retried once, then reported as *review failed* for that reviewer.
-4. **Compare the snapshot.** Any difference means files changed during the review: list them, and ask
-   before keeping or committing any of them.
+4. **Compare the snapshot.** List any file changed during the review; ask before keeping or committing it.
 
 ## Step 5 — Confirm, then fix
 
@@ -157,17 +156,18 @@ name PRs: then go on with those.
    those two kinds. A file a fix adds or edits joins the next round's paths.
 5. **Run the repository's own checks**, fixes or none, as its `AGENTS.md` / `CLAUDE.md` / build config
    names them; none named → say so. A failing check is fixed like a finding. One that cannot run only
-   because dependencies are not installed → ask the user once for that install; any other cause, a no,
-   or nobody to answer → *not run*, with the reason.
+   because dependencies are not installed or a service it needs is not running → ask the user once, for
+   exactly that; any other cause, a no, or no answer → *not run*, with the reason. A question the tool
+   cancels, or tells the session to answer by assumption, counts as no answer. After the last check run,
+   stop whatever the user allowed to be started for the checks, unless the user said to leave it.
 
 ## Step 6 — Rounds 2 to 4
 
-Each later round runs only when the one before led to a fix at Low or above, and goes through steps 3
-(the input), 4 and 5 like round 1. **There is no round 5.**
+A later round runs only when the one before led to a fix at Low or above: steps 3 (the input), 4 and 5.
 
 - **Round 2:** a `recheck`, plus `errors` and `tests` on the whole change (in a guide-name run, only those
   named). **Round 3:** a `recheck`. **Round 4:** a `recheck` of round 3's fixes only; what it still finds is
-  confirmed and listed as *open*, not fixed.
+  confirmed and listed as *open*, not fixed. **There is no round 5.**
 - **A `NOT ADDRESSED` finding stays open**: fix it again where a round remains, else list it as *open*.
 - **Two fixes to one function that each draw the same kind of finding end the fixing of it**: leave the
   finding *open*, and ask the user in the report for a real sample or a simpler rule.

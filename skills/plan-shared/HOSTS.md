@@ -47,6 +47,8 @@ Read each mechanism the skills name as follows:
   prints as that fallback. The redaction plugin rewrites what a Contributor model receives, and that can
   remove the sign-in and secret-handling code under review. The plugin itself stays on, unchanged.
 - **`${CLAUDE_SKILL_DIR}`:** the "Base directory for this skill" path OpenCode appends to a loaded skill.
+- **Questions:** `opencode run` cancels a question and tells the session to go on with assumptions. In
+  every plan skill, that is not a yes: whatever needed the user's yes is not done, and the report says so.
 - **Plan mode:** as in *On Codex* — only the stops that depend on it lapse.
 
 ## On Cursor
