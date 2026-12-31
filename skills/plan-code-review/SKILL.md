@@ -106,10 +106,10 @@ name PRs: then go on with those.
 
 ## Step 3 — Prepare the input
 
-1. **Write the `--about` file**: the base branch's name, the overlapping files from step 2, the PR's title
-   and description, and the ticket's text when the session has it; or `no PR`. Then, in each checkout and
-   round, **leave out every path that exists neither at `<start>` nor in the working tree** (none left →
-   nothing to review there) and run the script once, `<out>` being a new `mktemp -d` folder each time:
+1. **Write one `--about` file per checkout**, outside it and `<out>`: the base as `<base-remote>/<base>`, not
+   `<base>`; the overlapping files; the PR's title and description; the ticket's text if the session has it;
+   or `no PR`. In each checkout and round, **leave out paths found neither at `<start>` nor in the working
+   tree** (none left → nothing to review); run the script once, `<out>` being a new, empty `mktemp -d` folder:
 
    ```bash
    bash "<skill dir>/scripts/review-input.sh" --repo . --base <start> --out <out> --about <file> -- <paths>
